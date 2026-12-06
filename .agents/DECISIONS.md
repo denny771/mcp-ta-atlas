@@ -17,7 +17,10 @@ liability". MIT's text does this and is widely recognised. `DISCLAIMER.md` resta
 
 ## D3: `main` is maintainer-only (2026-12-06)
 Contributors use issues and pull requests from forks. Only the maintainer merges. Enforced by a GitHub
-ruleset (`docs/MAINTAINER_SETUP.md`), not by convention.
+ruleset (`docs/MAINTAINER_SETUP.md`), not by convention. Applied 2026-12-06 (ruleset id 28863168): PR
+required, no direct push, no force push, no deletion, linear history, squash merge only. Tested: a direct
+push, a force push and a branch delete were all rejected. Code-owner approval is not required, because
+GitHub does not let you approve your own pull request and that would block the maintainer.
 
 ## D4: Publish context, not working files (2026-12-06)
 The maintainer clarified that "research" means the context needed for implementation, such as the
@@ -30,4 +33,16 @@ This replaces an earlier, wider first commit (never pushed).
 ## D5: Repository name is `mcp-ta-atlas` (2026-12-06)
 Chosen by the maintainer from the agent's recommendation. Alternatives considered: `open-ta-mcp`,
 `mtf-mcp`, `chartwise-mcp`. Reason: describes a map of the MCP TA landscape and does not box in the
-future server. GitHub owner and visibility are still to be decided.
+future server. Published as `denny771/mcp-ta-atlas`, public.
+
+## D6: No AI attribution; merges need explicit permission (2026-12-06)
+The maintainer does not want `Co-Authored-By: Claude` trailers or "Generated with Claude Code" lines in
+commits, pull requests or issues. Agents must not add them, whatever their default settings say. The first
+commit on `main` (095b245) was published with such a trailer before this decision. Rewriting it needs a
+temporary lift of the `main` ruleset, so it was left for the maintainer to decide.
+Agents may merge a pull request only when the maintainer explicitly says to, for that pull request.
+
+## D7: Project board visibility (2026-12-06)
+The roadmap board is public so contributors can follow it. Visitors can view it but not change it: only
+the maintainer has access to edit. Contributors take part through issues and comments. Deleting issues is
+restricted to repository admins by GitHub, which is the maintainer only.
