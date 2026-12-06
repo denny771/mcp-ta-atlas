@@ -4,8 +4,8 @@ _Last updated: 2026-12-06. Update this before you stop working._
 
 ## One-line summary
 The landscape research on MCP servers for stock/ETF technical analysis is complete and committed.
-The repository has just been set up locally. It has **not been published to GitHub yet**. No MCP
-server has been built.
+The repository is **published and public** at https://github.com/denny771/mcp-ta-atlas, and `main` is
+protected (pull requests only; only the maintainer merges). No MCP server has been built.
 
 ## Done
 - Landscape research: 2,117 candidate repos found, 25 deep-dived (Tier A), 58 light-reviewed (Tier B,
@@ -15,21 +15,22 @@ server has been built.
   a `pandas_ta` check.
 - Provider survey: free data sources and limits (tested for Yahoo, web-sourced for others).
 - Contribute-or-build analysis (see DECISIONS.md): build a small new core, send small bug fixes upstream.
+- Published to GitHub (public), `main` ruleset applied and tested, labels created, secret scanning and
+  push protection on, private vulnerability reporting on.
 - Local git repository, MIT licence, contribution process, issue forms, PR template, governance,
   security policy, `.agents/` memory, `.secrets/` handling, secrets pre-commit hook.
 
 ## Pending: needs the maintainer
 1. **Repository name: decided, `mcp-ta-atlas`** (see DECISIONS.md D5). No repo with that name was found on
    GitHub search on 2026-12-06.
-2. **GitHub owner and visibility** (account or org, public or private).
-3. **Commit identity.** The first commit uses a placeholder author. Fix with
-   `git commit --amend --reset-author` after setting `user.name` and `user.email` (use a GitHub
-   no-reply address if you want to keep your email private) before publishing.
-4. **Replace placeholders:** `.github/CODEOWNERS` (`MAINTAINER_GITHUB_HANDLE`) and
-   `.github/ISSUE_TEMPLATE/config.yml` (`OWNER/REPO`).
-5. **Publish and protect `main`.** Needs the maintainer's own GitHub login. Steps in
-   `docs/MAINTAINER_SETUP.md`. Apply the ruleset immediately after publishing.
-6. **Decide whether to lift the "research only, do not build" rule** so the server can be started.
+2. **Projects board is private.** Created at https://github.com/users/denny771/projects/2 with the default
+   columns (Todo / In Progress / Done). Make it public in the project settings if you want contributors to see it.
+   The roadmap is also in milestones M0 to M4 and the pinned tracking issue (#10).
+3. **Check in the GitHub UI:** Discussions categories. (The Actions setting "approval for outside
+   collaborators" was applied through the API.)
+4. **Optional:** `gh auth logout` when you no longer need the CLI logged in (it holds a token with
+   `repo`, `read:org`, `gist`, `project` scopes).
+5. **Decide whether to lift the "research only, do not build" rule** so the server can be started.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.
@@ -44,7 +45,7 @@ server has been built.
 - Cited script paths (`_raw/*.py`, `_handson/*.py`) do not exist in the repo; do not treat them as broken links.
 
 ## Blocked
-Nothing is blocked on tooling. Items 2 to 6 above wait on the maintainer.
+Nothing is blocked on tooling. Items 2 to 5 above wait on the maintainer. Roadmap issues #2 to #8 are open for contributors.
 
 ## If you are an agent starting now
 1. Read [RULES.md](RULES.md) and [CONTEXT.md](CONTEXT.md).
