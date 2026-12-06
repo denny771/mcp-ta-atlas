@@ -11,3 +11,4 @@
 - {name: help wanted, color: "008672", description: "Maintainer would welcome a contributor"}
 - {name: security, color: "b60205", description: "Handle privately"}
 - {name: agents, color: "bfdadc", description: "About the .agents/ shared memory"}
+- {name: task, color: "0052cc", description: "Maintainer-curated work item; appears on the project board"}
