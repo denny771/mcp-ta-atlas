@@ -1,0 +1,13 @@
+# Starter labels. Apply with the commands in docs/MAINTAINER_SETUP.md.
+- {name: needs-triage, color: "ededed", description: "Maintainer has not looked yet"}
+- {name: needs-info, color: "fbca04", description: "Waiting for more detail from the author"}
+- {name: accepted, color: "0e8a16", description: "Maintainer agrees; open for a pull request"}
+- {name: wontfix, color: "ffffff", description: "Out of scope or not planned"}
+- {name: research, color: "1d76db", description: "About the landscape analysis"}
+- {name: new-source, color: "5319e7", description: "A repo or provider to review"}
+- {name: bug, color: "d73a4a", description: "A script or document is wrong"}
+- {name: proposal, color: "c5def5", description: "Idea or design discussion"}
+- {name: good first issue, color: "7057ff", description: "Small and well scoped"}
+- {name: help wanted, color: "008672", description: "Maintainer would welcome a contributor"}
+- {name: security, color: "b60205", description: "Handle privately"}
+- {name: agents, color: "bfdadc", description: "About the .agents/ shared memory"}

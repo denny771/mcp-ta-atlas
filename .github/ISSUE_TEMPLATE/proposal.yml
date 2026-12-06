@@ -1,0 +1,28 @@
+name: Proposal
+description: A new section, a design idea, or work toward the server itself
+labels: ["proposal", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including "contribute to an existing project instead".
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you do the work?
+      options:
+        - label: I can open a pull request for this
+        - label: I need help

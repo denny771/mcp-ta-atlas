@@ -1,0 +1,35 @@
+name: New repo or data source to review
+description: Suggest an MCP server or a free data provider we have not covered
+labels: ["research", "new-source", "needs-triage"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      description: Repository or provider page
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options:
+        - MCP server (technical analysis)
+        - MCP server (data only)
+        - Data provider / API
+        - Indicator library
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter?
+      description: Which gap from the report does it address (multi-timeframe, India, fallbacks, correctness...)?
+    validations:
+      required: true
+  - type: textarea
+    id: checked
+    attributes:
+      label: What have you already checked?
+      description: Licence, last commit, whether it runs without a paid key.
