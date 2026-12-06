@@ -30,3 +30,6 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
   scanning and push protection, private vulnerability reporting. Verified direct push, force push and
   branch deletion are rejected. This update itself went through a pull request.
 - Open: Projects board (needs `project` scope), Actions approval setting, optional `gh auth logout`.
+- Roadmap added: milestones M0 to M4, issues #2 to #10 (starter research tasks, a spec task, the "start the
+  server" decision, tracking issue #10 pinned), private Projects board #2 with all issues. Actions
+  approval for outside contributors enabled.
