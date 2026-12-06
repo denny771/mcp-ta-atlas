@@ -23,3 +23,10 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
   should be published. Removed raw dumps, scripts, data and logs from the repository (they remain in the
   maintainer's local archive), removed the script bug form, fixed links, and rewrote the local commit.
 - Still open: GitHub owner and visibility, commit identity, placeholders, publishing, `main` protection.
+
+## 2026-12-06, agent (publication)
+- Maintainer logged in to `gh` (device login) and chose public. Commit author set to the maintainer's GitHub
+  no-reply address. Created `denny771/mcp-ta-atlas`, pushed `main`, applied the ruleset, labels, secret
+  scanning and push protection, private vulnerability reporting. Verified direct push, force push and
+  branch deletion are rejected. This update itself went through a pull request.
+- Open: Projects board (needs `project` scope), Actions approval setting, optional `gh auth logout`.

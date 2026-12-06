@@ -17,7 +17,10 @@ liability". MIT's text does this and is widely recognised. `DISCLAIMER.md` resta
 
 ## D3: `main` is maintainer-only (2026-12-06)
 Contributors use issues and pull requests from forks. Only the maintainer merges. Enforced by a GitHub
-ruleset (`docs/MAINTAINER_SETUP.md`), not by convention.
+ruleset (`docs/MAINTAINER_SETUP.md`), not by convention. Applied 2026-12-06 (ruleset id 28863168): PR
+required, no direct push, no force push, no deletion, linear history, squash merge only. Tested: a direct
+push, a force push and a branch delete were all rejected. Code-owner approval is not required, because
+GitHub does not let you approve your own pull request and that would block the maintainer.
 
 ## D4: Publish context, not working files (2026-12-06)
 The maintainer clarified that "research" means the context needed for implementation, such as the
@@ -30,4 +33,4 @@ This replaces an earlier, wider first commit (never pushed).
 ## D5: Repository name is `mcp-ta-atlas` (2026-12-06)
 Chosen by the maintainer from the agent's recommendation. Alternatives considered: `open-ta-mcp`,
 `mtf-mcp`, `chartwise-mcp`. Reason: describes a map of the MCP TA landscape and does not box in the
-future server. GitHub owner and visibility are still to be decided.
+future server. Published as `denny771/mcp-ta-atlas`, public.
