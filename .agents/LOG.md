@@ -1,0 +1,25 @@
+# Session log (append-only, newest at the bottom)
+
+Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or machine paths.
+
+## 2026-12-05 to 2026-12-06, agent (research phase)
+- Discovery, Tier A deep dive, hands-on tests, provider survey, report. Work was interrupted twice by
+  usage limits and resumed from notes.
+- Added three repo notes, ran two TypeScript servers (portable Node), a `pandas_ta` accuracy check,
+  and a GitHub code search (30 queries, 2,451 hits, 11 read). Detail: `research/mcp-ta-landscape/REPORT.md`.
+- Cleanup done by the maintainer: search token deleted; 3.5 GB of search clones deleted.
+
+## 2026-12-06, agent (analysis and repository setup)
+- Checked contribute vs build. Findings: gaps are architectural; outside PRs rarely merge in the
+  main candidates (sample of last 30 closed PRs per repo); free data is workable for US and NSE,
+  thin elsewhere. Recorded in DECISIONS.md.
+- Maintainer asked for an open-source repository. Created it locally: MIT licence, community files,
+  `.agents/`, secrets handling, `.githooks/pre-commit`, research copied in (minus third-party clones,
+  downloaded tools and virtual environments; `repos-manifest.csv` lists the clones by URL and commit).
+- Not done: GitHub publication, branch protection, project board, final name.
+
+## 2026-12-06, agent (name and trimming)
+- Maintainer confirmed the name `mcp-ta-atlas` and clarified that only context needed for implementation
+  should be published. Removed raw dumps, scripts, data and logs from the repository (they remain in the
+  maintainer's local archive), removed the script bug form, fixed links, and rewrote the local commit.
+- Still open: GitHub owner and visibility, commit identity, placeholders, publishing, `main` protection.

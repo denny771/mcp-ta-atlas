@@ -1,0 +1,35 @@
+name: Research correction
+description: A claim in the report, matrix or a repo note is wrong or out of date
+labels: ["research", "needs-triage"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where is the claim?
+      description: File and section or line, for example research/mcp-ta-landscape/REPORT.md, section 7
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: What does it say, and what is wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: URL, repo@commit file:line, or a command and its output. Include the date you checked.
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: How sure are you?
+      options:
+        - I reproduced it
+        - I read the source
+        - I read the docs only
+        - I am not sure
+    validations:
+      required: true

@@ -1,0 +1,57 @@
+# ---- Secrets: NEVER commit. See .agents/SECRETS.md ----
+.secrets/
+*.env
+!*.env.example
+.env*
+!.env.example
+*.pem
+*.key
+*_token
+.gh_search_token
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ---- Python / Node build noise ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+
+# ---- Research: third-party material and downloaded tools ----
+# Third-party clones of the reviewed repos. They carry their own licenses (some
+# have none), so we publish a manifest (repos-manifest.csv: URL + commit) instead.
+research/mcp-ta-landscape/_repos/
+
+# Downloaded tool binaries, installers and virtual environments.
+# Recreate them with the steps in research/mcp-ta-landscape/REPORT.md ("Reproduce").
+research/mcp-ta-landscape/_handson/node/
+research/mcp-ta-landscape/_handson/node-dl/
+research/mcp-ta-landscape/_handson/gh/
+research/mcp-ta-landscape/_handson/gh-dl/
+research/mcp-ta-landscape/_handson/pythons/
+research/mcp-ta-landscape/_handson/ref-venv/
+research/mcp-ta-landscape/_handson/venvs/
+research/mcp-ta-landscape/_handson/ts/
+# PyPI source archive of `ta` 0.11.0 (sha256 in REPORT.md), not ours to redistribute
+research/mcp-ta-landscape/_handson/ta-0.11.0/
+# Runtime caches created by servers during the hands-on runs
+research/mcp-ta-landscape/_handson/cwd/
+*.db
+
+# ---- Research trimming: only reports and evidence notes are published ----
+# Raw dumps, scraped pages, search scripts, hands-on scripts, data and logs stay in the
+# maintainer's local archive. Only the files re-included below are tracked.
+research/mcp-ta-landscape/_raw/*
+!research/mcp-ta-landscape/_raw/benchmarks_notes.md
+!research/mcp-ta-landscape/_raw/findings_accuracy.md
+!research/mcp-ta-landscape/_raw/findings_handson.md
+!research/mcp-ta-landscape/_raw/libraries.md
+!research/mcp-ta-landscape/_raw/providers.md
+research/mcp-ta-landscape/_handson/*
+!research/mcp-ta-landscape/_handson/accuracy.csv

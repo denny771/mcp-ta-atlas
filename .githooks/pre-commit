@@ -1,0 +1,31 @@
+#!/bin/sh
+# Blocks commits that contain secrets. Enable once per clone:
+#   git config core.hooksPath .githooks
+# See .agents/SECRETS.md for why and how.
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+fail=0
+
+# 1. Anything inside .secrets/ or a real .env file
+for f in $staged; do
+  case "$f" in
+    .secrets/*|*.env|.env|.env.*)
+      case "$f" in *.env.example|*.example.env) ;; *)
+        echo "BLOCKED: $f looks like a secrets file. Keep it in .secrets/ (git-ignored)."; fail=1 ;;
+      esac ;;
+  esac
+done
+
+# 2. Token-shaped strings in the staged diff
+if git diff --cached -U0 | grep -E -q '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|gho_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'; then
+  echo "BLOCKED: staged changes contain something that looks like an API token or private key."
+  fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "Unstage the file or remove the value, put it in .secrets/<name>.env, and commit again."
+  exit 1
+fi
+exit 0

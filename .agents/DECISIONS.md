@@ -1,0 +1,33 @@
+# Decisions
+
+Recorded by the maintainer or by an agent acting on an explicit maintainer decision. Newest at the bottom.
+Do not re-argue these without new evidence.
+
+## D1: Build or contribute? (2026-12-06)
+Build a small new core server, and send small, well-evidenced bug fixes upstream. Reasons: the gaps
+(closed-bar status, calendar, provider fallbacks, local resampling, confluence) are architectural and
+would touch every tool of an existing repo; outside pull requests rarely merge in the main candidate
+repos; but small bug fixes are cheap and useful. Risks: free data may stop being free; only US and
+NSE have a credible free fallback chain. Details in `research/mcp-ta-landscape/REPORT.md` and the chat
+summary in LOG.md. Status: the maintainer chose to start by publishing the research as an open repo.
+
+## D2: Licence is MIT (2026-12-06)
+The maintainer asked for "anyone may use, modify, fork, sell; maintainers and community accept no
+liability". MIT's text does this and is widely recognised. `DISCLAIMER.md` restates it in plain words.
+
+## D3: `main` is maintainer-only (2026-12-06)
+Contributors use issues and pull requests from forks. Only the maintainer merges. Enforced by a GitHub
+ruleset (`docs/MAINTAINER_SETUP.md`), not by convention.
+
+## D4: Publish context, not working files (2026-12-06)
+The maintainer clarified that "research" means the context needed for implementation, such as the
+reports, not every file. Published: report, matrices, per-repo notes, findings and provider/library notes,
+accuracy table, candidate list, clone manifest. Not published: scripts, raw dumps, logs, scraped pages,
+price data, clones of other projects, downloaded tools, virtual environments. Reasons: relevance, size,
+third-party licences and data terms. `repos-manifest.csv` records each clone's URL and commit.
+This replaces an earlier, wider first commit (never pushed).
+
+## D5: Repository name is `mcp-ta-atlas` (2026-12-06)
+Chosen by the maintainer from the agent's recommendation. Alternatives considered: `open-ta-mcp`,
+`mtf-mcp`, `chartwise-mcp`. Reason: describes a map of the MCP TA landscape and does not box in the
+future server. GitHub owner and visibility are still to be decided.
