@@ -15,7 +15,11 @@
    of other projects, or copied data you do not have the right to redistribute.
 10. **Ask before irreversible or outward-facing actions** (publishing, deleting, sending, spending).
 11. **Low-spec machines exist.** Run one heavy job at a time, and prefer shallow clones.
-12. **Leave the next agent a trail.** Update [STATE.md](STATE.md) and [LOG.md](LOG.md) before you stop.
+12. **No AI attribution.** Do not add `Co-Authored-By` trailers, "Generated with ..." lines or similar tool
+    credits to commits, pull requests, issues or files. The maintainer decided this (DECISIONS D6).
+13. **Merging needs the maintainer's explicit permission, each time.** Agents open pull requests; they merge one
+    only after the maintainer says so in that session for that pull request.
+14. **Leave the next agent a trail.** Update [STATE.md](STATE.md) and [LOG.md](LOG.md) before you stop.
 
 Rule 3 describes how the research phase was run. The maintainer can lift it for a specific piece of
 work; if they do, record that in [DECISIONS.md](DECISIONS.md).

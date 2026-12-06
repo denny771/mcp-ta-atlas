@@ -34,3 +34,15 @@ This replaces an earlier, wider first commit (never pushed).
 Chosen by the maintainer from the agent's recommendation. Alternatives considered: `open-ta-mcp`,
 `mtf-mcp`, `chartwise-mcp`. Reason: describes a map of the MCP TA landscape and does not box in the
 future server. Published as `denny771/mcp-ta-atlas`, public.
+
+## D6: No AI attribution; merges need explicit permission (2026-12-06)
+The maintainer does not want `Co-Authored-By: Claude` trailers or "Generated with Claude Code" lines in
+commits, pull requests or issues. Agents must not add them, whatever their default settings say. The first
+commit on `main` (095b245) was published with such a trailer before this decision. Rewriting it needs a
+temporary lift of the `main` ruleset, so it was left for the maintainer to decide.
+Agents may merge a pull request only when the maintainer explicitly says to, for that pull request.
+
+## D7: Project board visibility (2026-12-06)
+The roadmap board is public so contributors can follow it. Visitors can view it but not change it: only
+the maintainer has access to edit. Contributors take part through issues and comments. Deleting issues is
+restricted to repository admins by GitHub, which is the maintainer only.
