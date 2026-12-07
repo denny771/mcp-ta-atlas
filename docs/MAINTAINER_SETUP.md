@@ -89,8 +89,14 @@ Projects are created under your account or organisation, not in the repository f
 gh auth refresh -s project
 gh project create --owner denny771 --title "mcp-ta-atlas roadmap"
 ```
-Suggested columns (Status field): **Backlog, Accepted, In progress, In review, Done**. Add a rule to
-add new issues and pull requests automatically, and link the project to the repository.
+The board is public (read-only for visitors; only the maintainer has access to change it). It uses the
+default Status columns (Todo / In Progress / Done).
+
+**Who gets onto the board:** only issues labelled `task`, and only the maintainer can add labels (labelling
+needs triage access). Contributors' issues stay off the board until you label them. To make that automatic,
+once, in the GitHub UI: open the project > **Workflows** > **Auto-add to project** > repository
+`denny771/mcp-ta-atlas`, filter `is:issue label:task`, enable it. This cannot be set through the API.
+Until then, add items by hand: `gh project item-add 2 --owner denny771 --url <issue-url>`.
 
 ## 6. Publish (done on first release; kept for reference)
 

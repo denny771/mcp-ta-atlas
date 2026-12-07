@@ -44,5 +44,5 @@ Agents may merge a pull request only when the maintainer explicitly says to, for
 
 ## D7: Project board visibility (2026-12-06)
 The roadmap board is public so contributors can follow it. Visitors can view it but not change it: only
-the maintainer has access to edit. Contributors take part through issues and comments. Deleting issues is
+the maintainer has access to edit. Only issues labelled `task` go on it; only the maintainer can add labels. Contributors take part through issues and comments. Deleting issues is
 restricted to repository admins by GitHub, which is the maintainer only.
