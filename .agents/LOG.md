@@ -54,3 +54,7 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
   `research/mcp-ta-landscape/go-libraries.md`. Next: the server spec (issue #7).
 
 - Maintainer chose to try a plain Go client for Yahoo before any browser imitation (DECISIONS.md D9).
+
+## 2026-12-12, agent (server spec)
+- PR #15 (Go library survey) merged with the maintainer's permission. Wrote the draft spec for issue #7:
+  `docs/spec/server-spec.md`. Nothing built or run; open questions in its section 11.

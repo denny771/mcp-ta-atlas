@@ -36,6 +36,8 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
    surveyed on 2026-12-12 (`research/mcp-ta-landscape/go-libraries.md`): TA-Lib's Go module and `go-yfinance` look usable
    (untested); no Go calendar is good enough for India. Yahoo: try a plain Go client first (DECISIONS.md
    D9). Not yet tested; installing Go needs the maintainer's approval.
+7. **Server spec accepted as the starting draft** (`docs/spec/server-spec.md`, D10). Its section 10 lists the checks to run
+   before building.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.
