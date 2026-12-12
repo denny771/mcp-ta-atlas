@@ -244,6 +244,10 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 		}
 		s.Bars = append(s.Bars, market.Bar{Start: start, Open: o, High: h, Low: l, Close: cl, Volume: vol})
 	}
+	// Without a single adjusted close the prices carry no dividend adjustment.
+	if unadjusted > 0 && unadjusted == len(s.Bars) {
+		s.Adjustment = market.NoDividend
+	}
 	s.Bars = tidy(s.Bars, q.Interval, open)
 	if len(s.Bars) == 0 {
 		return market.Series{}, market.Errorf(market.NoData, "Yahoo returned no usable bars for %s", q.Symbol)
@@ -251,8 +255,8 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 	if dropped > 0 {
 		s.Warnings = append(s.Warnings, strconv.Itoa(dropped)+" rows with missing prices were dropped")
 	}
-	if unadjusted > 0 && adj != nil {
-		s.Warnings = append(s.Warnings, strconv.Itoa(unadjusted)+" bars have no adjusted close and are left unadjusted")
+	if unadjusted > 0 {
+		s.Warnings = append(s.Warnings, strconv.Itoa(unadjusted)+" bars have no adjusted close and carry no dividend adjustment")
 	}
 	return s, nil
 }

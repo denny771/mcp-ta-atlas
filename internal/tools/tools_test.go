@@ -251,3 +251,18 @@ func TestResolveAndStatus(t *testing.T) {
 		t.Errorf("status: %+v last %+v next %+v", st, st.LastSession, st.NextSession)
 	}
 }
+
+func TestEveryFormingBarIsMarked(t *testing.T) {
+	var out ohlcvOut
+	call(t, session(t), "get_ohlcv", args{"symbol": "AAA", "interval": "1m", "limit": 30, "include_forming": true}, &out)
+	forming := 0
+	for _, b := range out.Bars {
+		if !b.Complete {
+			forming++
+		}
+	}
+	// At 11:00 the bars from 10:45 on have not waited out the 15 minute delay.
+	if forming != 16 || out.Bars[len(out.Bars)-1].Complete || !out.Bars[0].Complete {
+		t.Errorf("forming bars: %d", forming)
+	}
+}

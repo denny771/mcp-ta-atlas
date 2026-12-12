@@ -15,8 +15,12 @@ import (
 // provider's data delay.
 const Delay = 15 * time.Minute
 
-// Recent is the number of latest bars in which a broken row blocks the series.
-const Recent = 250
+// The series is blocked when its latest row is broken, or when maxBroken or more
+// of the latest Recent rows are. Other broken rows are dropped with a warning.
+const (
+	Recent    = 250
+	maxBroken = 3
+)
 
 func dateOf(t time.Time, m market.Market) time.Time {
 	y, mon, d := t.In(m.Location()).Date()
@@ -41,7 +45,7 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 	var out []market.Bar
 	var warnings, blocked []string
 	index := strings.HasPrefix(s.Instrument.Symbol, "^")
-	dropped, outside := 0, 0
+	dropped, outside, latest := 0, 0, false
 
 	for i, b := range s.Bars {
 		flat := b.Volume == 0 && b.Open == b.High && b.High == b.Low && b.Low == b.Close
@@ -56,6 +60,7 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 		if why := broken(b); why != "" {
 			if i >= len(s.Bars)-Recent {
 				blocked = append(blocked, b.Start.Format(time.DateOnly)+": "+why)
+				latest = latest || i == len(s.Bars)-1
 			} else {
 				dropped++
 			}
@@ -66,7 +71,7 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 		}
 		out = append(out, b)
 	}
-	if len(blocked) > 0 {
+	if latest || len(blocked) >= maxBroken {
 		if len(blocked) > 5 {
 			blocked = blocked[len(blocked)-5:]
 		}
@@ -79,6 +84,9 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 	}
 	if dropped > 0 {
 		warnings = append(warnings, fmt.Sprintf("%d broken older rows were dropped", dropped))
+	}
+	if len(blocked) > 0 {
+		warnings = append(warnings, "broken rows were dropped: "+strings.Join(blocked, "; "))
 	}
 	if outside > 0 {
 		warnings = append(warnings, fmt.Sprintf("%d bars have open or close slightly outside high-low", outside))

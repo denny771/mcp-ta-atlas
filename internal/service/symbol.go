@@ -71,6 +71,9 @@ func Normalize(raw, hint string) (string, market.Market, *market.Error) {
 		if suffix := s[i+1:]; suffix != "A" && suffix != "B" {
 			return "", "", invalid("symbol", "exchange suffix .%s is not supported yet", suffix)
 		}
+		if got != "" && got != market.US {
+			return "", "", invalid("symbol", "%q mixes an Indian exchange with a US share class", raw)
+		}
 		s = s[:i] + "-" + s[i+1:]
 		got = market.US
 	}
