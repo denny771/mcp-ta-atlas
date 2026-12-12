@@ -1,4 +1,4 @@
-# Tier B light review — part 2 (29 repos)
+# Tier B light review — part 2 (15 of 29 assigned repos reviewed)
 
 > Analysis date: 2026-12-05. Shallow clones in `_repos/tierb/<owner>__<repo>`. Nothing was installed, built or run; GitHub API not used (stars/dates come from `_raw/tier_b_part2.txt`).
 > Marks: ✅ verified in code (path:line, relative to repo root) · 📄 README/docs only · ❌ absent (searched, not found) · ❓ unknown. Tool counts are counted from code registrations.
@@ -80,7 +80,7 @@
 ## 11. ajinkya-cs/rs-radar (1★, 2026-12-01)
 - **What:** a relative-strength and momentum radar for crypto and US stocks, with a background notification bot. Python on official `mcp>=2.3,<3` `MCPServer` ✅ `src/rs_radar/server.py:10`, `pyproject.toml:31`. stdio ✅ `server.py:338`. **14 tools + 7 MCP prompts** (exposed as slash commands) ✅ (`@mcp.tool` ×14, `@mcp.prompt` ×7, `server.py:82-311`). Annotations distinguish READ and WRITE_LOCAL ✅ `server.py:30`.
 - **Data:** stocks use the unofficial Yahoo v8 chart API, benchmarked against SPY ✅ `providers/stocks.py:18-19`. Crypto uses CoinGecko and Binance 📄. The stock universe is a hard-coded "approximate S&P 100" ✅ `providers/stocks.py:26-29`. The ticker regex `^[A-Z][A-Z0-9]{0,5}…` **rejects `RELIANCE.NS`**, so India ❌ ✅ `providers/stocks.py:24`.
-- **Indicators:** a small, careful, hand-written set. The EMA is **SMA-seeded** ✅ `indicators.py:18-26`, RSI and ATR use **Wilder** smoothing ✅ `:29-55`, and beta is clamped to [0.3, 3] so a flat benchmark doesn't make it explode ✅ `:62-76`. Intervals: 1m/1h/1d for stocks ✅ `providers/stocks.py:22`. A trend timeframe sits next to the signal timeframe (a light 2-TF check) ✅ `signals.py:173`. ETF ❌.
+- **Indicators:** a small, careful, hand-written set. The EMA is **SMA-seeded** ✅ `indicators.py:18-26`, RSI and ATR use **Wilder** smoothing ✅ `:29-55`, and beta is clamped to [0.3, 3] so a flat benchmark doesn't make it explode ✅ `:62-76`. Intervals: 1m/1h/1d for stocks ✅ `providers/stocks.py:22`. A trend timeframe sits next to the signal timeframe (a light 2-TF check) ✅ `signals.py:173`; `find_signals` combines both into one scored signal ✅ `server.py:130` (see [re-check](tier-b-recheck.md)). ETF ❌.
 - **Idea:** **beta-adjusted relative strength** (`change − β·bench_change`) ✅ `scanner.py:249`. A **series alignment helper** forward-fills missing bars onto a shared grid and returns None below 80% real coverage ✅ `series.py:11-36`, and `is_contiguous` detects session gaps ✅ `series.py:39-44`. The provider contract states that "the last candle may still be forming" ✅ `providers/base.py:33`. All three are directly useful for MTF and RS against NIFTY/SPY.
 - **Red flags:** the universe drifts (a static list) 📄, and there is no India support. 11 indicator tests exist ✅ `tests/test_indicators.py`. No obvious correctness issues found.
 
