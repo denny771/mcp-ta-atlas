@@ -64,3 +64,8 @@ The server first tries to read Yahoo with a plain Go client that does not preten
 imitation (as in `go-yfinance`, and by default in Python `yfinance`) is considered only if Yahoo refuses the plain
 client, and needs the maintainer's approval then. Whether the plain client works has **not been tested**; testing it
 needs Go installed, which also needs the maintainer's approval. Yahoo's terms still apply either way.
+
+## D10: First version of the server (2026-12-12)
+The maintainer accepted the suggestions for the spec's open questions (`docs/spec/server-spec.md` section 11): six tools,
+`as_of` with current adjustment factors, NSE on the BSE calendar until checked, no keyed fallback, and the confluence
+rules as an untested starting point. This does not by itself approve building (D1, issue #8).

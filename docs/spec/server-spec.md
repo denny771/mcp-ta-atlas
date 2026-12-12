@@ -271,10 +271,10 @@ No test needs the network. A separate, manual check calls Yahoo.
 6. How Yahoo adjusts `quote` and `adjclose` prices and volume, daily and intraday.
 7. NSE's holiday list against the BSE data, and India holidays for 2027.
 
-## 11. Open questions for the maintainer
+## 11. Maintainer's answers (2026-12-12)
 
-1. Is the six-tool first version right?
-2. Is `as_of` with today's adjustment factors acceptable, or must adjustments be rebuilt as of that date?
-3. Ship India with NSE using BSE holidays until checked?
-4. Should the first version have any keyed fallback?
-5. Are the confluence inputs and thresholds what you want?
+1. The first version is the six tools in section 4.
+2. `as_of` uses today's adjustment factors at first, and the response says so.
+3. NSE uses the BSE calendar until it is checked.
+4. No keyed fallback in the first version.
+5. The confluence inputs and thresholds in section 6 are the starting choice; they are untested and may change.
