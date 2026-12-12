@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-You are working in an open-source research project. Before doing anything else:
+You are working in an open-source project: research notes and a Go MCP server. Before doing anything else:
 
 1. Read [.agents/README.md](.agents/README.md): how this folder works.
 2. Read [.agents/STATE.md](.agents/STATE.md): where the project stands and what is pending.
