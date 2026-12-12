@@ -425,7 +425,7 @@ every series, and keep one official source working per priority market.
 1. **Fetch two bases:** adjusted daily (as long as available) and intraday (1h; finer only on request).
 2. **Resample** weekly and monthly from daily, and 4h from 1h, with buckets anchored to the exchange session (NSE hourly
    bars start 09:15 IST). This keeps one adjustment basis. I did not compare resampled bars with Yahoo's native weekly
-   bars; do that as an early test.
+   bars; do that as an early test. (Done 2026-12-12: see [the checks](yahoo-and-calendar-checks.md).)
 3. **Flag, then exclude, forming bars.** Every bar carries `complete: bool` from the exchange calendar. Default analysis
    uses closed bars; `include_forming=true` is opt-in and labelled.
 4. **No lookahead:** at time t a higher timeframe contributes only bars that closed at or before t. Prove it with a

@@ -1,9 +1,10 @@
 # Server specification (draft for discussion)
 
 > Draft of 2026-12-12 for [issue #7](https://github.com/denny771/mcp-ta-atlas/issues/7). **No server code exists and building is not
-> approved** ([decision #8](https://github.com/denny771/mcp-ta-atlas/issues/8)). Go snippets are sketches. Nothing here has been
-> run; items marked **(to validate)** are assumptions. Background: [report](../../research/mcp-ta-landscape/REPORT.md),
-> [Go library survey](../../research/mcp-ta-landscape/go-libraries.md). Decisions: `.agents/DECISIONS.md` D8 (Go), D9 (plain Yahoo client).
+> approved** ([decision #8](https://github.com/denny771/mcp-ta-atlas/issues/8)). Go snippets are sketches. The server has not
+> been built; library behaviour was checked in [Go checks](../../research/mcp-ta-landscape/go-checks.md). Items marked **(to validate)** are assumptions. Background: [report](../../research/mcp-ta-landscape/REPORT.md),
+> [Go library survey](../../research/mcp-ta-landscape/go-libraries.md),
+> [Yahoo and calendar checks](../../research/mcp-ta-landscape/yahoo-and-calendar-checks.md). Decisions: `.agents/DECISIONS.md` D8 (Go), D9 (plain Yahoo client).
 
 ## 1. Goal and scope
 
@@ -24,7 +25,7 @@ Not in the first version: screeners, pivots and support/resistance, ETF facts, c
 |---|---|
 | Bar time | Start of the bar, RFC 3339 with the exchange's UTC offset. Daily and longer bars also carry `session_date` |
 | Closed bars | Analysis uses complete bars only. `include_forming: true` adds the last bar and labels it |
-| Adjustment | Daily and longer: split and dividend adjusted. Intraday: split adjusted only **(to validate)**. Each series says which |
+| Adjustment | Daily and longer: split and dividend adjusted: open, high, low and close are all scaled by `adjclose/close`. Intraday: no dividend adjustment, since Yahoo sends no `adjclose`. Each series says which |
 | Missing values | Absent or `null` with a reason. Never `0` |
 | Smoothing | RSI, ATR, ADX: Wilder. EMA: seeded with the SMA (TA-Lib `EMAVariationSmaSeed`). Bollinger: population standard deviation **(to validate)** |
 | Source | Every series names its provider and fetch time |
@@ -41,14 +42,17 @@ Not in the first version: screeners, pivots and support/resistance, ETF facts, c
 
 **Intervals:** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1wk`, `1mo`. `m` always means minutes; a month is `1mo`.
 
-| Interval | Built from | History from Yahoo (per the report and Tier B notes, to validate) |
+| Interval | Built from | History from Yahoo (checked 2026-12-12) |
 |---|---|---|
 | `1m` | `1m` | about 8 days |
 | `5m`, `15m`, `30m` | native | about 60 days |
 | `1h` | native | about 730 days |
 | `4h` | `1h`, buckets from the session open | as `1h` |
 | `1d` | native | decades |
-| `1wk`, `1mo` | `1d`, resampled locally | as `1d` (provisional until [#6](https://github.com/denny771/mcp-ta-atlas/issues/6)) |
+| `1wk`, `1mo` | `1d`, resampled locally | as `1d` |
+
+Weekly and monthly resampling matched Yahoo exactly for US symbols, with small differences for India
+([checks](../../research/mcp-ta-landscape/yahoo-and-calendar-checks.md)).
 
 4-hour buckets: NSE/BSE 09:15-13:15 and 13:15-15:30 (short); NYSE/Nasdaq 09:30-13:30 and 13:30-16:00 (short).
 
@@ -131,7 +135,9 @@ only a failure of the whole request is a tool error. A tool error's text starts 
 | `calendar_unknown` | date outside calendar coverage (a warning on data tools) | `covered_until` | no |
 | `data_quality_blocked` | data failed the checks below | `problems` | no |
 
-Every message says what to try next. No failure is returned as an empty success.
+Every message says what to try next. No failure is returned as an empty success. Arguments that fail the schema are rejected by
+the SDK with its own text, which does not start with a code. `NaN` and infinity become `null` with a reason before encoding
+(Go's JSON encoder fails on them; VWMA gives `NaN` when a whole window has no volume).
 
 **Data quality gate**, per series:
 - `BLOCK`: price not above zero; high below low; open or close outside high-low; duplicate or unsorted times.
@@ -203,13 +209,16 @@ type Series struct {
 ```
 
 Contract:
-- Rows with missing prices are dropped, never filled with zero.
+- Rows with missing prices are dropped, never filled with zero. So are flat zero-volume rows on a holiday.
+- Bars outside the requested range are dropped.
 - Errors are typed to match section 5.
 - A fallback replaces a **whole series**. Bars from two sources are never joined.
 
 **Yahoo (first version).** A plain `net/http` client against the chart endpoint (`/v8/finance/chart/{symbol}`), with no browser
-imitation (D9). Whether Yahoo answers such a client is **to validate**; if it does not, the maintainer decides what next. Yahoo is
-unofficial and for personal use, and the server says so in its README.
+imitation (D9). It **must send its own User-Agent**: Yahoo answered a Python client with one, and refused Go's default with
+HTTP 429. Checked from Go on 2026-12-12. Ask for history with `period1` and `period2`, never `range=max` (it silently
+returns monthly bars), and check `meta.dataGranularity`. Yahoo is unofficial and for personal use, and the server says so in
+its README.
 
 **Fallbacks (later).** `providers.md` lists Alpaca and Twelve Data (US) and NSE archive files (India, daily). Keys come from
 environment variables as in `.agents/SECRETS.md`, never from tool arguments.
@@ -222,7 +231,9 @@ type Calendar interface {
 ```
 
 Data is embedded in the binary, generated from Python `exchange_calendars` (`XNYS`, `XBOM`), with holidays, early closes and
-special weekend sessions. NSE uses the BSE data as an **assumption**. The India data **ends on 2026-12-25**: until 2027 holidays
+special weekend sessions. NSE uses the BSE data; every weekday without an NSE bar from 2022 to 2026-12-11 was a BSE holiday.
+The source misses some special sessions (2024-05-18, 2026-02-01), so the server keeps its own additions, and treats Diwali
+Muhurat days as short sessions rather than holidays. The India data **ends on 2026-12-25**: until 2027 holidays
 are added from the exchange's list, India dates after that are `unknown`, and the server must work in that state. The generated
 data needs its Apache-2.0 notice.
 
@@ -261,15 +272,21 @@ gaps, flat runs, zero volume, a split, a holiday week, a half day and a special 
 
 No test needs the network. A separate, manual check calls Yahoo.
 
-## 10. To validate before building
+## 10. Checks before building
 
-1. A plain Go client can read Yahoo's chart endpoint (needs Go installed, with the maintainer's approval).
-2. TA-Lib's Go module installs and matches Python TA-Lib on the fixtures.
-3. Enum lists can be added to the Go SDK's schemas as described.
-4. `UnstableAutoPrec4` gives warm-up that meets the warm-up test.
-5. Resampled weekly and monthly bars against Yahoo's own ([#6](https://github.com/denny771/mcp-ta-atlas/issues/6)).
-6. How Yahoo adjusts `quote` and `adjclose` prices and volume, daily and intraday.
-7. NSE's holiday list against the BSE data, and India holidays for 2027.
+Done on 2026-12-12 ([Go checks](../../research/mcp-ta-landscape/go-checks.md), [Yahoo and calendar checks](../../research/mcp-ta-landscape/yahoo-and-calendar-checks.md)):
+- a plain Go client with its own User-Agent reads Yahoo's chart endpoint;
+- TA-Lib's Go module matches Python TA-Lib 0.8.4 on synthetic bars;
+- enum lists added to the Go SDK's schemas are enforced, and unknown arguments are rejected;
+- `UnstableAutoPrec4` gives a warm-up that agrees with a much longer history;
+- resampled weekly and monthly bars against Yahoo's own;
+- NSE trading days against the BSE calendar, 2022 to 2026.
+
+Still open:
+- whether Yahoo's intraday prices are split adjusted;
+- India holidays for 2027, once NSE publishes them.
+
+Versions: Go 1.27.5, MCP Go SDK v1.9.1, `ta-lib.github.io/go` v0.8.4, `golang.org/x/sys` v0.44.0 or later (D11).
 
 ## 11. Maintainer's answers (2026-12-12)
 
