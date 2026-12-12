@@ -63,3 +63,8 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 - PR #16 (server spec) merged on the maintainer's go-ahead. Ran the checks that need no Go: Yahoo plain client (works
   with our own User-Agent, refuses Go's default), resampled vs Yahoo weekly/monthly (issue #6), BSE calendar vs NSE bars.
   Updated the spec. Scripts and price data stayed outside the repository.
+
+## 2026-12-12, agent (Go checks)
+- Maintainer asked for a security check and a stable version. Downloaded Go 1.27.5 (checksum verified) into the ignored
+  local folder, fetched the two libraries, ran `govulncheck`, and checked Yahoo from Go, TA-Lib Go against Python and the
+  SDK's schema handling. No server code. Check programs are kept in the maintainer's local archive (`_handson/go-check/`).

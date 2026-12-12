@@ -1,8 +1,8 @@
 # Server specification (draft for discussion)
 
 > Draft of 2026-12-12 for [issue #7](https://github.com/denny771/mcp-ta-atlas/issues/7). **No server code exists and building is not
-> approved** ([decision #8](https://github.com/denny771/mcp-ta-atlas/issues/8)). Go snippets are sketches. Nothing here has been
-> run; items marked **(to validate)** are assumptions. Background: [report](../../research/mcp-ta-landscape/REPORT.md),
+> approved** ([decision #8](https://github.com/denny771/mcp-ta-atlas/issues/8)). Go snippets are sketches. The server has not
+> been built; library behaviour was checked in [Go checks](../../research/mcp-ta-landscape/go-checks.md). Items marked **(to validate)** are assumptions. Background: [report](../../research/mcp-ta-landscape/REPORT.md),
 > [Go library survey](../../research/mcp-ta-landscape/go-libraries.md),
 > [Yahoo and calendar checks](../../research/mcp-ta-landscape/yahoo-and-calendar-checks.md). Decisions: `.agents/DECISIONS.md` D8 (Go), D9 (plain Yahoo client).
 
@@ -135,7 +135,9 @@ only a failure of the whole request is a tool error. A tool error's text starts 
 | `calendar_unknown` | date outside calendar coverage (a warning on data tools) | `covered_until` | no |
 | `data_quality_blocked` | data failed the checks below | `problems` | no |
 
-Every message says what to try next. No failure is returned as an empty success.
+Every message says what to try next. No failure is returned as an empty success. Arguments that fail the schema are rejected by
+the SDK with its own text, which does not start with a code. `NaN` and infinity become `null` with a reason before encoding
+(Go's JSON encoder fails on them; VWMA gives `NaN` when a whole window has no volume).
 
 **Data quality gate**, per series:
 - `BLOCK`: price not above zero; high below low; open or close outside high-low; duplicate or unsorted times.
@@ -214,7 +216,7 @@ Contract:
 
 **Yahoo (first version).** A plain `net/http` client against the chart endpoint (`/v8/finance/chart/{symbol}`), with no browser
 imitation (D9). It **must send its own User-Agent**: Yahoo answered a Python client with one, and refused Go's default with
-HTTP 429. From Go itself this is **to validate**. Ask for history with `period1` and `period2`, never `range=max` (it silently
+HTTP 429. Checked from Go on 2026-12-12. Ask for history with `period1` and `period2`, never `range=max` (it silently
 returns monthly bars), and check `meta.dataGranularity`. Yahoo is unofficial and for personal use, and the server says so in
 its README.
 
@@ -270,16 +272,21 @@ gaps, flat runs, zero volume, a split, a holiday week, a half day and a special 
 
 No test needs the network. A separate, manual check calls Yahoo.
 
-## 10. To validate before building
+## 10. Checks before building
 
-1. A plain **Go** client with its own User-Agent can read Yahoo's chart endpoint (a Python one can). Needs Go installed, with
-   the maintainer's approval.
-2. TA-Lib's Go module installs and matches Python TA-Lib on the fixtures.
-3. Enum lists can be added to the Go SDK's schemas as described.
-4. `UnstableAutoPrec4` gives warm-up that meets the warm-up test.
-5. ~~Resampled weekly and monthly bars against Yahoo's own~~ Done 2026-12-12.
-6. Daily `quote` is split adjusted and `adjclose` also dividend adjusted (done). Whether intraday prices are split adjusted.
-7. India holidays for 2027, once NSE publishes them (the 2022-2026 comparison is done).
+Done on 2026-12-12 ([Go checks](../../research/mcp-ta-landscape/go-checks.md), [Yahoo and calendar checks](../../research/mcp-ta-landscape/yahoo-and-calendar-checks.md)):
+- a plain Go client with its own User-Agent reads Yahoo's chart endpoint;
+- TA-Lib's Go module matches Python TA-Lib 0.8.4 on synthetic bars;
+- enum lists added to the Go SDK's schemas are enforced, and unknown arguments are rejected;
+- `UnstableAutoPrec4` gives a warm-up that agrees with a much longer history;
+- resampled weekly and monthly bars against Yahoo's own;
+- NSE trading days against the BSE calendar, 2022 to 2026.
+
+Still open:
+- whether Yahoo's intraday prices are split adjusted;
+- India holidays for 2027, once NSE publishes them.
+
+Versions: Go 1.27.5, MCP Go SDK v1.9.1, `ta-lib.github.io/go` v0.8.4, `golang.org/x/sys` v0.44.0 or later (D11).
 
 ## 11. Maintainer's answers (2026-12-12)
 

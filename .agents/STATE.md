@@ -35,11 +35,12 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
 6. **Language: decided, Go** (DECISIONS.md D8). The server spec (issue #7) should be written for Go. Go libraries were
    surveyed on 2026-12-12 (`research/mcp-ta-landscape/go-libraries.md`): TA-Lib's Go module and `go-yfinance` look usable
    (untested); no Go calendar is good enough for India. Yahoo: try a plain Go client first (DECISIONS.md
-   D9). Not yet tested; installing Go needs the maintainer's approval.
+   D9). Tested from Go on 2026-12-12: works with our own User-Agent.
 7. **Server spec accepted as the starting draft** (`docs/spec/server-spec.md`, D10). Its section 10 lists the checks to run
    before building. Done on 2026-12-12 without Go: resampling (#6), India calendar, Yahoo with a plain Python client
-   (`research/mcp-ta-landscape/yahoo-and-calendar-checks.md`). Left: the Go checks (need Go installed, maintainer's
-   approval) and 2027 India holidays.
+   (`research/mcp-ta-landscape/yahoo-and-calendar-checks.md`). The Go checks were done too
+   (`research/mcp-ta-landscape/go-checks.md`, versions in D11). Left: intraday split adjustment, 2027 India holidays, and
+   the maintainer's decision to build (issue #8).
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.

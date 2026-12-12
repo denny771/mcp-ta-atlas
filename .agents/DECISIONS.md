@@ -69,3 +69,9 @@ needs Go installed, which also needs the maintainer's approval. Yahoo's terms st
 The maintainer accepted the suggestions for the spec's open questions (`docs/spec/server-spec.md` section 11): six tools,
 `as_of` with current adjustment factors, NSE on the BSE calendar until checked, no keyed fallback, and the confluence
 rules as an untested starting point. This does not by itself approve building (D1, issue #8).
+
+## D11: Versions (2026-12-12)
+The maintainer asked for a security check and then a stable, suitable version. Chosen: Go 1.27.5, MCP Go SDK v1.9.1,
+`ta-lib.github.io/go` v0.8.4, `golang.org/x/sys` v0.44.0 or later (v0.41.0 has GO-2026-5024). Run `govulncheck` again before
+each release. Go is unpacked in the maintainer's ignored local folder, not installed system-wide. Details:
+`research/mcp-ta-landscape/go-checks.md`.
