@@ -75,5 +75,5 @@ Suggested instead: a small calendar package of our own, with data embedded in th
 - Whether Yahoo accepts requests from the Go library today, from India or elsewhere.
 - Whether a plain Go `net/http` client, with no imitation, can read Yahoo's chart endpoint.
 - General Go holiday libraries (the searches used exchange, market and trading wording).
-- Fallback providers in Go (Stooq, Alpha Vantage, NSE).
+- Fallback providers in Go (Alpaca, Twelve Data, NSE). Stooq is not one: `_raw/providers.md` found it behind a bot check.
 - `Knowckx/tradeday` (China and US trading days), and calendars for other markets.
