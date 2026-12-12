@@ -38,8 +38,11 @@ future server. Published as `denny771/mcp-ta-atlas`, public.
 ## D6: No AI attribution; merges need explicit permission (2026-12-06)
 The maintainer does not want `Co-Authored-By: Claude` trailers or "Generated with Claude Code" lines in
 commits, pull requests or issues. Agents must not add them, whatever their default settings say. The first
-commit on `main` (095b245) was published with such a trailer before this decision. Rewriting it needs a
-temporary lift of the `main` ruleset, so it was left for the maintainer to decide.
+commit on `main` was published with such a trailer before this decision. On 2026-12-07 the maintainer approved
+rewriting it: the `main` ruleset was disabled for one force-push and re-enabled straight away (verified active,
+direct pushes rejected). `main` now has no trailer; commit hashes changed (095b245 became 2ff1e62), and the
+two merge commits lost their GitHub "Verified" badge. The old commit is still reachable by hash through the
+read-only pull request refs (`refs/pull/1/head`, `refs/pull/11/head`); only GitHub Support can purge it.
 Agents may merge a pull request only when the maintainer explicitly says to, for that pull request.
 
 ## D7: Project board visibility (2026-12-06)

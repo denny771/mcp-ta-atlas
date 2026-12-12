@@ -33,3 +33,8 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 - Roadmap added: milestones M0 to M4, issues #2 to #10 (starter research tasks, a spec task, the "start the
   server" decision, tracking issue #10 pinned), private Projects board #2 with all issues. Actions
   approval for outside contributors enabled.
+
+## 2026-12-07, agent (history rewrite)
+- Maintainer approved removing the AI co-author trailer from the first commit. Rewrote `main` (messages only,
+  file contents identical), force-pushed with the ruleset briefly disabled, re-enabled and verified it.
+  Merged PR #11 earlier the same session. Anyone with a clone made before this must re-clone or reset to `origin/main`.
