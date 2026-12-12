@@ -75,3 +75,7 @@ The maintainer asked for a security check and then a stable, suitable version. C
 `ta-lib.github.io/go` v0.8.4, `golang.org/x/sys` v0.44.0 or later (v0.41.0 has GO-2026-5024). Run `govulncheck` again before
 each release. Go is unpacked in the maintainer's ignored local folder, not installed system-wide. Details:
 `research/mcp-ta-landscape/go-checks.md`.
+
+## D12: Building the server is approved (2026-12-12)
+The maintainer approved building the first version (issue #8), lifting the research-only rule in D1 for the server.
+Scope: `docs/spec/server-spec.md` and D10. Merging still needs the maintainer's permission each time.

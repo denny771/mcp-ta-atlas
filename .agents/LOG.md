@@ -68,3 +68,10 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 - Maintainer asked for a security check and a stable version. Downloaded Go 1.27.5 (checksum verified) into the ignored
   local folder, fetched the two libraries, ran `govulncheck`, and checked Yahoo from Go, TA-Lib Go against Python and the
   SDK's schema handling. No server code. Check programs are kept in the maintainer's local archive (`_handson/go-check/`).
+
+## 2026-12-12, agent (server, first version)
+- Maintainer approved building (D12). Built the six tools of the spec in `cmd/` and `internal/`, with tests and a test workflow.
+- Ran the built server over stdio against live Yahoo data. Daily SMA200, EMA50, RSI14 and ATR14 for AAPL, M&M.NS and TCS.NS
+  matched Python TA-Lib to four decimals. US calendar matched every SPY trading day from 2000.
+- Found: Yahoo gives no volume for NSE's opening bar at 1m, 5m, 1h; volume readings are refused there.
+- Not observed: a forming bar with a live market (built on a Saturday). Covered by tests with a fixed clock only.

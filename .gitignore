@@ -55,3 +55,7 @@ research/mcp-ta-landscape/_raw/*
 !research/mcp-ta-landscape/_raw/providers.md
 research/mcp-ta-landscape/_handson/*
 !research/mcp-ta-landscape/_handson/accuracy.csv
+
+# ---- Go build output ----
+*.exe
+/bin/
