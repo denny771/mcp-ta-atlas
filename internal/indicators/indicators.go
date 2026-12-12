@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	talib "ta-lib.github.io/go"
 
@@ -189,6 +190,9 @@ func Names() []string {
 	return out
 }
 
+// UsesVolume reports whether an indicator is computed from volume.
+func UsesVolume(name string) bool { return name == "obv" || name == "vwap" || name == "vwma" }
+
 // Spec is a validated indicator request.
 type Spec struct {
 	Name   string
@@ -285,6 +289,18 @@ func Compute(s Spec, bars []market.Bar, iv market.Interval) (Result, *market.Err
 			return Result{}, market.Errorf(market.InvalidArgument, "%s failed: %v", s.Label(), err)
 		}
 		from = to
+	}
+	if s.Name == "vwap" {
+		// With nothing traded yet that day there is no average price, not zero.
+		traded, day := 0.0, ""
+		for i, b := range bars {
+			if d := b.Start.Format(time.DateOnly); d != day {
+				traded, day = 0, d
+			}
+			if traded += b.Volume; traded == 0 {
+				r.Values["value"][i] = math.NaN()
+			}
+		}
 	}
 	if atr, ok := r.Values["value"]; ok && s.Name == "atr" {
 		pct := make([]float64, len(bars))

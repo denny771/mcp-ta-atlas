@@ -183,6 +183,10 @@ func (h *handlers) analyse(ctx context.Context, req service.Request, specs []ind
 		}
 	}
 	for _, spec := range specs {
+		if v.VolumeProblem != "" && indicators.UsesVolume(spec.Name) {
+			tf.Errors[spec.Label()] = market.Errorf(market.NoData, "%s needs volume: %s", spec.Label(), v.VolumeProblem)
+			continue
+		}
 		r, err := indicators.Compute(spec, v.Bars, req.Interval)
 		if err != nil {
 			tf.Errors[spec.Label()] = err

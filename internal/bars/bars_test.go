@@ -100,12 +100,35 @@ func TestCheck(t *testing.T) {
 
 	_, warnings, err = Check(series(bar(nse, "2026-01-09 09:15", 10), bar(nse, "2026-01-16 09:15", 20)), nse, now)
 	all := strings.Join(warnings, "; ")
-	if err != nil || !strings.Contains(all, "3 trading days have no bar") || !strings.Contains(all, "more than 40%") {
+	if err != nil || !strings.Contains(all, "trading days without a bar: 3") || !strings.Contains(all, "more than 40%") {
 		t.Errorf("gap and jump: %v %v", warnings, err)
 	}
 
 	_, warnings, _ = Check(series(bar(nse, "2026-01-12 09:15", 10)), nse, now)
 	if !strings.Contains(strings.Join(warnings, "; "), "although the market has traded since") {
 		t.Errorf("stale: %v", warnings)
+	}
+}
+
+func TestIntradayStubAndVolume(t *testing.T) {
+	now := at(nse, "2026-12-11 16:00")
+	s := series(bar(nse, "2026-12-11 14:15", 10), bar(nse, "2026-12-11 15:15", 10), bar(nse, "2026-12-11 15:30", 10))
+	s.Interval = market.H1
+	got, _, err := Check(s, nse, now)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("a quote at the close is not a bar: %d %v", len(got), err)
+	}
+
+	open, later := bar(nse, "2026-12-11 09:15", 10), bar(nse, "2026-12-11 10:15", 10)
+	open.Volume = 0
+	if VolumeProblem([]market.Bar{open, later}, market.H1, nse) == "" {
+		t.Error("missing opening volume was not noticed")
+	}
+	if why := VolumeProblem([]market.Bar{open, later}, market.D1, nse); why != "" {
+		t.Errorf("daily: %s", why)
+	}
+	later.Volume = 0
+	if VolumeProblem([]market.Bar{open, later}, market.D1, nse) == "" {
+		t.Error("no volume at all was not noticed")
 	}
 }

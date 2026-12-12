@@ -3,9 +3,8 @@
 _Last updated: 2026-12-12. Update this before you stop working._
 
 ## One-line summary
-The landscape research on MCP servers for stock/ETF technical analysis is complete and committed.
-The repository is **published and public** at https://github.com/denny771/mcp-ta-atlas, and `main` is
-protected (pull requests only; only the maintainer merges). No MCP server has been built.
+The research is complete and **the first version of the Go server is built** (six tools, US and India, Yahoo). The repository
+is public at https://github.com/denny771/mcp-ta-atlas, and `main` is protected (pull requests only; only the maintainer merges).
 
 ## Done
 - Landscape research: 2,117 candidate repos found, 25 deep-dived (Tier A), 58 light-reviewed (Tier B,
@@ -31,16 +30,12 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
    collaborators" was applied through the API.)
 4. **Optional:** `gh auth logout` when you no longer need the CLI logged in (it holds a token with
    `repo`, `read:org`, `gist`, `project` scopes).
-5. **Decide whether to lift the "research only, do not build" rule** so the server can be started.
-6. **Language: decided, Go** (DECISIONS.md D8). The server spec (issue #7) should be written for Go. Go libraries were
-   surveyed on 2026-12-12 (`research/mcp-ta-landscape/go-libraries.md`): TA-Lib's Go module and `go-yfinance` look usable
-   (untested); no Go calendar is good enough for India. Yahoo: try a plain Go client first (DECISIONS.md
-   D9). Tested from Go on 2026-12-12: works with our own User-Agent.
-7. **Server spec accepted as the starting draft** (`docs/spec/server-spec.md`, D10). Its section 10 lists the checks to run
-   before building. Done on 2026-12-12 without Go: resampling (#6), India calendar, Yahoo with a plain Python client
-   (`research/mcp-ta-landscape/yahoo-and-calendar-checks.md`). The Go checks were done too
-   (`research/mcp-ta-landscape/go-checks.md`, versions in D11). Left: intraday split adjustment, 2027 India holidays, and
-   the maintainer's decision to build (issue #8).
+5. **Next for the server** (nothing started): watch it with a market open (a forming bar was never seen live); add India's
+   2027 holidays when NSE publishes them (the calendar ends 2026-12-31); a provider fallback; `get_levels`, `scan`,
+   `get_etf_info`; releases with built binaries. Open checks: whether Yahoo's intraday prices are split adjusted.
+6. **Spec and decisions:** `docs/spec/server-spec.md`, DECISIONS.md D8 to D12.
+7. **Build and test:** `go test ./...`. On the maintainer's machine Go is unpacked in the ignored folder
+   `research/mcp-ta-landscape/_handson/go`, not on the PATH.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.

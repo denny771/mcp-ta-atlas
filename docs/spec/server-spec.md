@@ -1,8 +1,8 @@
-# Server specification (draft for discussion)
+# Server specification
 
-> Draft of 2026-12-12 for [issue #7](https://github.com/denny771/mcp-ta-atlas/issues/7). **No server code exists and building is not
-> approved** ([decision #8](https://github.com/denny771/mcp-ta-atlas/issues/8)). Go snippets are sketches. The server has not
-> been built; library behaviour was checked in [Go checks](../../research/mcp-ta-landscape/go-checks.md). Items marked **(to validate)** are assumptions. Background: [report](../../research/mcp-ta-landscape/REPORT.md),
+> Written 2026-12-12 for [issue #7](https://github.com/denny771/mcp-ta-atlas/issues/7). The first version was built from it the
+> same day (`cmd/`, `internal/`). Go snippets are sketches; the code is the reference for types. Library behaviour was checked in
+> [Go checks](../../research/mcp-ta-landscape/go-checks.md). Items marked **(to validate)** are assumptions. Background: [report](../../research/mcp-ta-landscape/REPORT.md),
 > [Go library survey](../../research/mcp-ta-landscape/go-libraries.md),
 > [Yahoo and calendar checks](../../research/mcp-ta-landscape/yahoo-and-calendar-checks.md). Decisions: `.agents/DECISIONS.md` D8 (Go), D9 (plain Yahoo client).
 
@@ -141,7 +141,14 @@ the SDK with its own text, which does not start with a code. `NaN` and infinity 
 
 **Data quality gate**, per series:
 - `BLOCK`: price not above zero; high below low; open or close outside high-low; duplicate or unsorted times.
-- `WARN`: missing sessions against the calendar; zero volume on a traded day; stale last bar; a move over 40% with no split event.
+- `WARN`: missing sessions against the calendar; zero volume on a traded day; stale last bar; a daily close that moves over 40%.
+
+A broken row older than the latest 250 bars is dropped with a warning instead of blocking the series. An open or close up to 1%
+outside high-low is kept with a warning (Yahoo does this).
+
+**Volume.** Yahoo reports no volume for NSE's opening bar at `1m`, `5m` and `1h` (58 of 60 days at `1h`; `15m` and `30m` are
+fine), and none for indices. Where volume cannot be trusted, `vwap`, `obv`, `vwma` and the volume ratio return `no_data` with
+the reason instead of a number.
 
 **Warm-up.** A value needs at least TA-Lib's lookback for that function. For smoothed indicators the server also computes the
 lookback with `UnstableAutoPrec4`; with fewer bars the value is returned with `"warmup": "partial"`. For RSI(14) that setting
@@ -230,12 +237,11 @@ type Calendar interface {
 }
 ```
 
-Data is embedded in the binary, generated from Python `exchange_calendars` (`XNYS`, `XBOM`), with holidays, early closes and
-special weekend sessions. NSE uses the BSE data; every weekday without an NSE bar from 2022 to 2026-12-11 was a BSE holiday.
-The source misses some special sessions (2024-05-18, 2026-02-01), so the server keeps its own additions, and treats Diwali
-Muhurat days as short sessions rather than holidays. The India data **ends on 2026-12-25**: until 2027 holidays
-are added from the exchange's list, India dates after that are `unknown`, and the server must work in that state. The generated
-data needs its Apache-2.0 notice.
+US holidays and early closes are computed from the exchange's rules in code (they matched every SPY trading day from 2000 to
+2026-12-11). India's holidays are embedded data, generated from Python `exchange_calendars` (`XBOM`), plus special sessions and
+Muhurat days kept in `india_overrides.txt`. NSE uses the BSE data; every weekday without an NSE bar from 2022 to 2026-12-11 was a BSE holiday.
+The India data **ends on 2026-12-31**: until 2027 holidays are added from the exchange's list, India dates after that are
+`unknown`, and the server works in that state. See `NOTICE` for the data's licence.
 
 **`as_of`** cuts all bars after that date, for every timeframe. In the first version prices keep **today's** adjustment factors,
 and the response says so (`"as_of_adjustment": "current"`).

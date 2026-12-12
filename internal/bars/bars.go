@@ -48,6 +48,11 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 		if flat && !index && calendar.Lookup(m, b.Start).Status == calendar.Closed {
 			continue // a holiday placeholder
 		}
+		if s.Interval.Intraday() {
+			if day := calendar.Lookup(m, b.Start); !day.Close.IsZero() && !b.Start.Before(day.Close) {
+				continue // a quote stamped at or after the close, not a bar
+			}
+		}
 		if why := broken(b); why != "" {
 			if i >= len(s.Bars)-Recent {
 				blocked = append(blocked, b.Start.Format(time.DateOnly)+": "+why)
@@ -128,7 +133,34 @@ func missing(recent []market.Bar, m market.Market) string {
 	if len(gaps) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d trading days have no bar (latest %s)", len(gaps), gaps[len(gaps)-1])
+	return fmt.Sprintf("trading days without a bar: %d (latest %s)", len(gaps), gaps[len(gaps)-1])
+}
+
+// VolumeProblem says why volume in bars of the provider's interval cannot be used,
+// or returns an empty string. Yahoo leaves the opening bar of NSE's 1m, 5m and 1h
+// data without volume, which would quietly distort every volume reading.
+func VolumeProblem(base []market.Bar, iv market.Interval, m market.Market) string {
+	recent := base[max(0, len(base)-2*Recent):]
+	open, _ := m.Hours()
+	traded, opening, silent := 0, 0, 0
+	for _, b := range recent {
+		if b.Volume > 0 {
+			traded++
+		}
+		if time.Duration(b.Start.Hour())*time.Hour+time.Duration(b.Start.Minute())*time.Minute == open {
+			opening++
+			if b.Volume == 0 {
+				silent++
+			}
+		}
+	}
+	switch {
+	case traded == 0:
+		return "the data has no volume"
+	case iv.Intraday() && opening > 0 && 2*silent > opening:
+		return "the provider reports no volume for the opening bar at " + string(iv)
+	}
+	return ""
 }
 
 // Complete reports whether the bar can no longer change. When it cannot tell,

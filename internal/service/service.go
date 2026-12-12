@@ -118,10 +118,12 @@ type View struct {
 	Bars       []market.Bar
 	// LastComplete is false only when a forming last bar was asked for.
 	LastComplete bool
-	Adjustment   market.Adjustment
-	Source       string
-	FetchedAt    time.Time
-	Warnings     []string
+	// VolumeProblem, when set, says why volume readings must not be given.
+	VolumeProblem string
+	Adjustment    market.Adjustment
+	Source        string
+	FetchedAt     time.Time
+	Warnings      []string
 }
 
 // View fetches, checks, cuts, resamples and completes a series.
@@ -136,6 +138,11 @@ func (s *Service) View(ctx context.Context, req Request) (View, *market.Error) {
 		return View{}, err
 	}
 	warnings = append(append([]string{}, series.Warnings...), warnings...)
+
+	volume := bars.VolumeProblem(base, req.Interval.Base(), req.Market)
+	if volume != "" {
+		warnings = append(warnings, "volume is not usable: "+volume)
+	}
 
 	session := series.Session
 	if !req.AsOf.IsZero() {
@@ -167,7 +174,7 @@ func (s *Service) View(ctx context.Context, req Request) (View, *market.Error) {
 		return View{}, market.Errorf(market.NoData, "no complete %s bar yet; try include_forming", req.Interval)
 	}
 	return View{
-		Instrument: series.Instrument, Interval: req.Interval, Bars: out, LastComplete: last,
+		Instrument: series.Instrument, Interval: req.Interval, Bars: out, LastComplete: last, VolumeProblem: volume,
 		Adjustment: series.Adjustment, Source: series.Source, FetchedAt: series.FetchedAt, Warnings: warnings,
 	}, nil
 }

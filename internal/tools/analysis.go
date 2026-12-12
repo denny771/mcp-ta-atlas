@@ -30,6 +30,9 @@ func compute(v service.View, name string, params map[string]float64, output stri
 	if err != nil {
 		return column{}, err
 	}
+	if v.VolumeProblem != "" && indicators.UsesVolume(name) {
+		return column{}, market.Errorf(market.NoData, "%s needs volume: %s", spec.Label(), v.VolumeProblem)
+	}
 	r, err := indicators.Compute(spec, v.Bars, v.Interval)
 	if err != nil {
 		return column{}, err
@@ -346,7 +349,7 @@ func (h *handlers) assess(ctx context.Context, req service.Request) (*mtfFrame, 
 	upper := value("bbands_20_2", "bbands", nil, "upper")
 	lower := value("bbands_20_2_lower", "bbands", nil, "lower")
 	c.BollingerPosition = num((last.Close - lower) / (upper - lower))
-	if n := len(v.Bars); n > 20 {
+	if n := len(v.Bars); n > 20 && v.VolumeProblem == "" {
 		sum := 0.0
 		for _, b := range v.Bars[n-21 : n-1] {
 			sum += b.Volume
@@ -499,6 +502,6 @@ func (h *handlers) addStatus(s *mcp.Server) {
 			o := describe(d, day)
 			out.NextSession = &o
 		}
-		return text(fmt.Sprintf("%s is %s; %s is a %s", in.Market, out.State, out.Day.Date, out.Day.Status)), out, nil
+		return text(fmt.Sprintf("%s is %s now; %s: %s", in.Market, out.State, out.Day.Date, strings.ReplaceAll(out.Day.Status, "_", " "))), out, nil
 	})
 }

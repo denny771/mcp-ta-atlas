@@ -133,6 +133,10 @@ func TestVWAPRestartsEachDay(t *testing.T) {
 			t.Errorf("bar %d: got %v want %v", i, got, want)
 		}
 	}
+	bars[2].Volume = 0
+	if r, err = Compute(spec, bars, market.H1); err != nil || !math.IsNaN(r.Values["value"][2]) {
+		t.Errorf("no volume yet that day must give no value, got %v %v", r.Values["value"][2], err)
+	}
 	if _, err := Compute(spec, bars, market.D1); err == nil || err.Code != market.UnsupportedInterval {
 		t.Errorf("daily vwap: %v", err)
 	}
