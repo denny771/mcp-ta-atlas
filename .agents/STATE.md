@@ -32,8 +32,8 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
 4. **Optional:** `gh auth logout` when you no longer need the CLI logged in (it holds a token with
    `repo`, `read:org`, `gist`, `project` scopes).
 5. **Decide whether to lift the "research only, do not build" rule** so the server can be started.
-6. **Choose Go or Rust.** The maintainer requires one of them for speed (DECISIONS.md D8). The agent suggested Go; not yet
-   confirmed. The server spec (issue #7) depends on this.
+6. **Language: decided, Go** (DECISIONS.md D8). The server spec (issue #7) should be written for Go. Before relying on
+   them, check Go options for Yahoo data and exchange calendars, and test TA-Lib's native Go package.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.

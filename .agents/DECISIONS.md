@@ -50,9 +50,11 @@ The roadmap board is public so contributors can follow it. Visitors can view it 
 the maintainer has access to edit. Only issues labelled `task` go on it; only the maintainer can add labels. Contributors take part through issues and comments. Deleting issues is
 restricted to repository admins by GitHub, which is the maintainer only.
 
-## D8: The server is to be written in Go or Rust (2026-12-12)
-The maintainer requires Go or Rust because the server should be very fast. This replaces the report's Python
-recommendation (section 8), which did not evaluate either language. Which of the two is **not yet decided**, and this is
-not a go-ahead to build (D1 and issue #8 still apply).
+## D8: The server is to be written in Go (2026-12-12)
+The maintainer required Go or Rust because the server should be very fast, then chose **Go**. This replaces the
+report's Python recommendation (section 8), which did not evaluate either. Reasons given by the agent: simple concurrent
+fetching, a single binary, an expected lighter compile than Rust on a low-spec machine (not measured), an official MCP
+SDK for Go, and TA-Lib listing a native Go package (new, not tested). Not yet surveyed: Go clients for Yahoo data and
+Go exchange calendars. This is not a go-ahead to build (D1 and issue #8 still apply).
 Note for whoever designs it: the report found that observed latency was dominated by data fetching, so caching and
 concurrent fetches will matter more for speed than the language. It did not benchmark languages.
