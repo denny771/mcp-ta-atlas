@@ -372,7 +372,7 @@ was not run as a server; only its alignment function was run, on a made-up row.
 > **Update 2026-12-12:** the maintainer chose **Go**, for speed (see `.agents/DECISIONS.md` D8). The text below is the
 > original recommendation and did not evaluate Go. Since then: there is an official MCP SDK for Go
 > ([go-sdk](https://github.com/modelcontextprotocol/go-sdk)), and TA-Lib now lists a
-> [native Go package](https://github.com/TA-Lib/ta-lib) (not tested here).
+> [native Go package](https://github.com/TA-Lib/ta-lib) (not tested here). See the [Go library survey](go-libraries.md).
 
 - **SDK:** both are mature. Python `mcp` 2.3.0 (MIT, 2026-10) and `fastmcp` 4.x (Apache-2.0); TypeScript
   `@modelcontextprotocol/sdk` 1.32.2 (MIT). 21 of the 25 repos are Python, so there is more to learn from.

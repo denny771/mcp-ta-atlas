@@ -32,8 +32,10 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
 4. **Optional:** `gh auth logout` when you no longer need the CLI logged in (it holds a token with
    `repo`, `read:org`, `gist`, `project` scopes).
 5. **Decide whether to lift the "research only, do not build" rule** so the server can be started.
-6. **Language: decided, Go** (DECISIONS.md D8). The server spec (issue #7) should be written for Go. Before relying on
-   them, check Go options for Yahoo data and exchange calendars, and test TA-Lib's native Go package.
+6. **Language: decided, Go** (DECISIONS.md D8). The server spec (issue #7) should be written for Go. Go libraries were
+   surveyed on 2026-12-12 (`research/mcp-ta-landscape/go-libraries.md`): TA-Lib's Go module and `go-yfinance` look usable
+   (untested); no Go calendar is good enough for India. Yahoo: try a plain Go client first (DECISIONS.md
+   D9). Not yet tested; installing Go needs the maintainer's approval.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.
