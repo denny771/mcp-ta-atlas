@@ -58,3 +58,8 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 ## 2026-12-12, agent (server spec)
 - PR #15 (Go library survey) merged with the maintainer's permission. Wrote the draft spec for issue #7:
   `docs/spec/server-spec.md`. Nothing built or run; open questions in its section 11.
+
+## 2026-12-12, agent (pre-build checks)
+- PR #16 (server spec) merged on the maintainer's go-ahead. Ran the checks that need no Go: Yahoo plain client (works
+  with our own User-Agent, refuses Go's default), resampled vs Yahoo weekly/monthly (issue #6), BSE calendar vs NSE bars.
+  Updated the spec. Scripts and price data stayed outside the repository.

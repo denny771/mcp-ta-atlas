@@ -37,7 +37,9 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
    (untested); no Go calendar is good enough for India. Yahoo: try a plain Go client first (DECISIONS.md
    D9). Not yet tested; installing Go needs the maintainer's approval.
 7. **Server spec accepted as the starting draft** (`docs/spec/server-spec.md`, D10). Its section 10 lists the checks to run
-   before building.
+   before building. Done on 2026-12-12 without Go: resampling (#6), India calendar, Yahoo with a plain Python client
+   (`research/mcp-ta-landscape/yahoo-and-calendar-checks.md`). Left: the Go checks (need Go installed, maintainer's
+   approval) and 2027 India holidays.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.
