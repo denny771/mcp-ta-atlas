@@ -13,9 +13,10 @@ endpoints. In the 25: SMA, EMA and RSI are common (20, 20 and 19), but WMA/DEMA/
 each, MA crossover reporting in 5, multi-timeframe in one call in 4, and a multi-timeframe confluence result in 2.
 Only 2 handle the unfinished candle, 6 test indicator values, and none reports price divergences.
 **None of the 25 Tier A servers combines free data, locally computed indicators, several timeframes in one call and a
-confluence output** (24 reviewed Tier B did not either; 34 Tier B were not examined at that depth). GitHub code search then found
-one tiny repo that does ([harrydobbs/trader-mcp](repos/code-search-finds.md): 0 stars, no license, weekly/daily/hourly bias vote on
-yfinance data) with weak rules, so the gap is real but not empty.
+confluence output.** Among the 24 reviewed Tier B repos, one does, narrowly: ajinkya-cs/rs-radar, a long-only momentum
+signal from 1-minute and 1-hour (crypto: 4-hour) bars ([re-check, 2026-12-12](repos/tier-b-recheck.md)). The other 34 Tier B repos were
+not reviewed. GitHub code search also found one tiny repo that does ([harrydobbs/trader-mcp](repos/code-search-finds.md):
+0 stars, no license, weekly/daily/hourly bias vote on yfinance data) with weak rules, so the gap is real but not empty.
 Among the Tier A servers, the closest, momentum-mcp, reads RSI and MACD on five timeframes in one call, but TradingView
 computes them and its alignment verdict is wrong when some timeframes are mixed.
 
@@ -367,6 +368,12 @@ was not run as a server; only its alignment function was run, on a made-up row.
 ## 8. Recommendations
 
 ### Language: Python
+
+> **Update 2026-12-12:** the maintainer requires Go or Rust for speed (see `.agents/DECISIONS.md` D8). The text below is the
+> original recommendation and did not evaluate either. Since then: official MCP SDKs exist for both
+> ([go-sdk](https://github.com/modelcontextprotocol/go-sdk), [rust-sdk](https://github.com/modelcontextprotocol/rust-sdk)),
+> and TA-Lib now publishes [native Go and Rust packages](https://github.com/TA-Lib/ta-lib) (not tested here).
+
 - **SDK:** both are mature. Python `mcp` 2.3.0 (MIT, 2026-10) and `fastmcp` 4.x (Apache-2.0); TypeScript
   `@modelcontextprotocol/sdk` 1.32.2 (MIT). 21 of the 25 repos are Python, so there is more to learn from.
 - **Indicators:** TA-Lib works directly (below). TypeScript has `trading-signals` and `indicatorts` (both MIT, active);

@@ -1,4 +1,4 @@
-# Tier B light review — part 1 (9 repos reviewed)
+# Tier B light review — part 1 (9 of 29 assigned repos reviewed)
 
 > Light review, 2026-12-05. Shallow clones in `_repos/tierb/<owner>__<repo>`. Nothing installed, built or run; no GitHub API calls.
 > Marks: ✅ verified in code (`path:line`, relative to repo root) · 📄 README/docs only · ❌ absent (searched, not found) · ❓ unknown.
@@ -45,7 +45,7 @@
 - **What**: large Wyckoff volume-price "agent" product (CLI, React web, GitHub-Actions funnels, MCP). Python; official SDK **low-level** `mcp.server.lowlevel.Server` ✅ `integrations/public_mcp/server.py:15`; stdio only ✅ `server.py:38-53`. MCP is a thin layer over contracts that import no SDK ✅ `contracts.py:1`.
 - **Tools**: 19 `ToolSpec`s ✅ `integrations/public_mcp/contracts.py:65-243` (analyze_stock, screen_stocks, run_backtest, market_regime, wyckoff_diagnose, intraday_analysis, portfolio, update_portfolio, record_trade_fill, generate_ai_report …). README also says 19 📄 README:274.
 - **Data**: TickFlow (commercial; README carries a referral link) 📄 README:21,45; code also imports akshare (10×), tushare (4×, token), baostock (2×), tickflow (1×) ✅ (grep of imports). Markets: A-share primary; HK/US funnels as separate workflows ✅ `.github/workflows/wyckoff_funnel_hk.yml`, `wyckoff_funnel_us.yml`. India ❌.
-- **TA**: hand-written pandas inside a 3k-line `core/wyckoff_engine.py` (e.g. MA50/MA200 via `rolling().mean()` ✅ `core/wyckoff_engine.py:1519-1520`); Wyckoff phase/structure detection, market regime, backtest. No TA library. MTF ❌ (daily + separate intraday tools). ETF ❌.
+- **TA**: hand-written pandas inside a 3k-line `core/wyckoff_engine.py` (e.g. MA50/MA200 via `rolling().mean()` ✅ `core/wyckoff_engine.py:1519-1520`); Wyckoff phase/structure detection, market regime, backtest. No TA library. MTF: intraday only — `intraday_analysis` reads 1m/5m/15m in one call ✅ `agents/engine_tools.py:73` (corrected 2026-12-12, see [re-check](tier-b-recheck.md)). ETF ❌.
 - **Ideas worth learning**: (1) **point-in-time cut** — `cut_ohlcv_to_as_of` keeps bars ≤ as_of and returns None unless an exact as_of bar exists "so a halt cannot impersonate" ✅ `core/asof_cut.py:24-36` (lookahead-bias guard). (2) Versioned tool contracts (`CONTRACT_VERSION`) with `outputSchema` + read-only/destructive annotations ✅ `contracts.py:9, 41-52`. (3) Write tools blocked unless `WYCKOFF_MCP_ALLOW_WRITES=1` because "MCP has no approval step" ✅ `runtime.py:89-96`.
 - **Red flags**: AGPL (don't copy code); commercial data dependency + referral link; huge scope (1.6k files) — Wyckoff labels are heuristic, not verifiable. Tools that write portfolio/trades exist (gated).
 

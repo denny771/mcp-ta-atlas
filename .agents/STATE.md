@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-06. Update this before you stop working._
+_Last updated: 2026-12-12. Update this before you stop working._
 
 ## One-line summary
 The landscape research on MCP servers for stock/ETF technical analysis is complete and committed.
@@ -32,14 +32,16 @@ protected (pull requests only; only the maintainer merges). No MCP server has be
 4. **Optional:** `gh auth logout` when you no longer need the CLI logged in (it holds a token with
    `repo`, `read:org`, `gist`, `project` scopes).
 5. **Decide whether to lift the "research only, do not build" rule** so the server can be started.
+6. **Choose Go or Rust.** The maintainer requires one of them for speed (DECISIONS.md D8). The agent suggested Go; not yet
+   confirmed. The server spec (issue #7) depends on this.
 
 ## Pending: any contributor or agent
 - The 34 unreviewed Tier B repos (named in REPORT.md section 9) were deliberately left unreviewed.
   Reviewing them is optional, low priority.
 - Optional deeper reads: `bshada/nse-bse-mcp`, `calvernaz/alphavantage`, the A-share servers' indicator code.
 - The code search's `java` query failed once (HTTP 503) and was not retried.
-- The report's claim that "24 reviewed Tier B did not combine the features either" was carried over
-  from earlier text and not re-verified against the Tier B notes.
+- The Tier B claim was re-checked on 2026-12-12 (issue #2): it was wrong, one repo (rs-radar) qualifies narrowly. See
+  `research/mcp-ta-landscape/repos/tier-b-recheck.md`.
 - The repo holds reports and findings only. The scripts, raw dumps, logs and price data that the report
   cites live in the maintainer's local archive. Publish any of them only on request, as a separate pull
   request, and check redistribution terms first (the price data is Yahoo-derived; Yahoo is personal-use).
