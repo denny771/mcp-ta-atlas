@@ -1,0 +1,173 @@
+// Package service turns provider data into the checked, completed and resampled
+// views the tools work on.
+package service
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"golang.org/x/sync/singleflight"
+
+	"github.com/denny771/mcp-ta-atlas/internal/bars"
+	"github.com/denny771/mcp-ta-atlas/internal/market"
+	"github.com/denny771/mcp-ta-atlas/internal/provider"
+)
+
+const (
+	fetchTimeout = 30 * time.Second
+	cacheSize    = 200
+)
+
+type entry struct {
+	series  market.Series
+	expires time.Time
+}
+
+// Service caches provider series and builds views from them.
+type Service struct {
+	provider provider.Provider
+	now      func() time.Time
+
+	flight singleflight.Group
+	mu     sync.Mutex
+	cache  map[provider.Query]entry
+	found  map[string]market.Market // bare names already placed on a market
+}
+
+// New builds a Service. A nil clock means time.Now.
+func New(p provider.Provider, now func() time.Time) *Service {
+	if now == nil {
+		now = time.Now
+	}
+	return &Service{provider: p, now: now, cache: map[provider.Query]entry{}, found: map[string]market.Market{}}
+}
+
+// Now is the service's current time.
+func (s *Service) Now() time.Time { return s.now() }
+
+// Search asks the provider for matching instruments.
+func (s *Service) Search(ctx context.Context, query string) ([]market.Instrument, error) {
+	return s.provider.Search(ctx, query)
+}
+
+func (s *Service) series(ctx context.Context, q provider.Query) (market.Series, *market.Error) {
+	s.mu.Lock()
+	e, ok := s.cache[q]
+	s.mu.Unlock()
+	if ok && s.now().Before(e.expires) {
+		return e.series, nil
+	}
+
+	// Identical requests share one fetch, which does not stop if one caller leaves.
+	ch := s.flight.DoChan(string(q.Market)+"|"+q.Symbol+"|"+string(q.Interval), func() (any, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
+		defer cancel()
+		series, err := s.provider.Bars(ctx, q)
+		if err != nil {
+			return market.Series{}, err
+		}
+		s.store(q, series)
+		return series, nil
+	})
+	select {
+	case r := <-ch:
+		if r.Err != nil {
+			return market.Series{}, market.AsError(r.Err)
+		}
+		return r.Val.(market.Series), nil
+	case <-ctx.Done():
+		return market.Series{}, market.Errorf(market.ProviderUnavailable, "request cancelled")
+	}
+}
+
+func (s *Service) store(q provider.Query, series market.Series) {
+	now := s.now()
+	ttl := 15 * time.Minute
+	if n := len(series.Bars); n > 0 && !bars.Complete(series.Bars[n-1], q.Interval, q.Market, now, series.Session) {
+		ttl = time.Minute
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.cache) >= cacheSize {
+		var oldest provider.Query
+		var when time.Time
+		for k, v := range s.cache {
+			if when.IsZero() || v.expires.Before(when) {
+				oldest, when = k, v.expires
+			}
+		}
+		delete(s.cache, oldest)
+	}
+	s.cache[q] = entry{series, now.Add(ttl)}
+}
+
+// Request asks for one symbol at one interval. Symbol must be canonical.
+type Request struct {
+	Symbol         string
+	Market         market.Market
+	Interval       market.Interval
+	AsOf           time.Time // a date at 00:00 UTC, or zero for now
+	IncludeForming bool
+}
+
+// View is a series ready for analysis.
+type View struct {
+	Instrument market.Instrument
+	Interval   market.Interval
+	Bars       []market.Bar
+	// LastComplete is false only when a forming last bar was asked for.
+	LastComplete bool
+	Adjustment   market.Adjustment
+	Source       string
+	FetchedAt    time.Time
+	Warnings     []string
+}
+
+// View fetches, checks, cuts, resamples and completes a series.
+func (s *Service) View(ctx context.Context, req Request) (View, *market.Error) {
+	series, err := s.series(ctx, provider.Query{Symbol: req.Symbol, Market: req.Market, Interval: req.Interval.Base()})
+	if err != nil {
+		return View{}, err
+	}
+	now := s.now()
+	base, warnings, err := bars.Check(series, req.Market, now)
+	if err != nil {
+		return View{}, err
+	}
+	warnings = append(append([]string{}, series.Warnings...), warnings...)
+
+	session := series.Session
+	if !req.AsOf.IsZero() {
+		y, m, d := req.AsOf.Date()
+		end := time.Date(y, m, d+1, 0, 0, 0, 0, req.Market.Location())
+		n := len(base)
+		for n > 0 && !base[n-1].Start.Before(end) {
+			n--
+		}
+		if base = base[:n]; n == 0 {
+			return View{}, market.Errorf(market.NoData, "no %s bars on or before %s", req.Interval, req.AsOf.Format(time.DateOnly))
+		}
+		if end.Before(now) {
+			now, session = end.Add(-time.Second), nil
+		}
+		warnings = append(warnings, "as_of_adjustment: prices use today's split and dividend adjustment factors")
+	}
+
+	out := bars.Resample(base, req.Interval, req.Market)
+	last := true
+	for len(out) > 0 && !bars.Complete(out[len(out)-1], req.Interval, req.Market, now, session) {
+		if req.IncludeForming {
+			last = false
+			break
+		}
+		out = out[:len(out)-1]
+	}
+	if len(out) == 0 {
+		return View{}, market.Errorf(market.NoData, "no complete %s bar yet; try include_forming", req.Interval)
+	}
+	return View{
+		Instrument: series.Instrument, Interval: req.Interval, Bars: out, LastComplete: last,
+		Adjustment: series.Adjustment, Source: series.Source, FetchedAt: series.FetchedAt, Warnings: warnings,
+	}, nil
+}

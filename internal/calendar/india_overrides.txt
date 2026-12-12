@@ -1,0 +1,12 @@
+# Days that trade although they are weekends or listed holidays: date [open close]
+# A date with no hours is a short session whose hours we do not know.
+
+2024-01-20 09:15 15:30  # Saturday, listed in exchange_calendars XBOM special_weekmasks
+2025-02-01 09:15 15:30  # Saturday (Budget), listed in exchange_calendars XBOM special_weekmasks
+2024-05-18 09:15 12:30  # Saturday, split session: https://www.business-standard.com/markets/news/nse-to-run-special-trading-session-on-may-18-with-disaster-recovery-switch-124050701155_1.html
+2026-02-01 09:15 15:30  # Sunday (Budget): https://www.business-standard.com/budget/news/budget-2026-bse-nse-trading-session-sunday-february-1-time-126011601035_1.html
+
+# Listed as holidays, but Yahoo shows low-volume trading. Likely Diwali Muhurat sessions (not sourced).
+2022-10-24
+2024-11-01
+2025-10-21
