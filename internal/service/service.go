@@ -116,8 +116,10 @@ type View struct {
 	Instrument market.Instrument
 	Interval   market.Interval
 	Bars       []market.Bar
-	// LastComplete is false only when a forming last bar was asked for.
+	// LastComplete is false only when forming bars were asked for and there are some.
 	LastComplete bool
+	// Forming is how many of the last bars are unfinished.
+	Forming int
 	// VolumeProblem, when set, says why volume readings must not be given.
 	VolumeProblem string
 	Adjustment    market.Adjustment
@@ -132,49 +134,53 @@ func (s *Service) View(ctx context.Context, req Request) (View, *market.Error) {
 	if err != nil {
 		return View{}, err
 	}
-	now := s.now()
+	now, session := s.now(), series.Session
+	// Cut to as_of before anything reads the data, so later rows can neither warn
+	// about nor block an answer about an earlier date.
+	cut := false
+	if !req.AsOf.IsZero() {
+		y, m, d := req.AsOf.Date()
+		end := time.Date(y, m, d+1, 0, 0, 0, 0, req.Market.Location())
+		n := len(series.Bars)
+		for n > 0 && !series.Bars[n-1].Start.Before(end) {
+			n--
+		}
+		if n == 0 {
+			return View{}, market.Errorf(market.NoData, "no %s bars on or before %s", req.Interval, req.AsOf.Format(time.DateOnly))
+		}
+		series.Bars, cut = series.Bars[:n], true
+		if end.Before(now) {
+			now, session = end.Add(-time.Second), nil
+		}
+	}
 	base, warnings, err := bars.Check(series, req.Market, now)
 	if err != nil {
 		return View{}, err
 	}
 	warnings = append(append([]string{}, series.Warnings...), warnings...)
-
+	if cut {
+		warnings = append(warnings, "as_of_adjustment: prices use today's split and dividend adjustment factors")
+	}
 	volume := bars.VolumeProblem(base, req.Interval.Base(), req.Market)
 	if volume != "" {
 		warnings = append(warnings, "volume is not usable: "+volume)
 	}
 
-	session := series.Session
-	if !req.AsOf.IsZero() {
-		y, m, d := req.AsOf.Date()
-		end := time.Date(y, m, d+1, 0, 0, 0, 0, req.Market.Location())
-		n := len(base)
-		for n > 0 && !base[n-1].Start.Before(end) {
-			n--
-		}
-		if base = base[:n]; n == 0 {
-			return View{}, market.Errorf(market.NoData, "no %s bars on or before %s", req.Interval, req.AsOf.Format(time.DateOnly))
-		}
-		if end.Before(now) {
-			now, session = end.Add(-time.Second), nil
-		}
-		warnings = append(warnings, "as_of_adjustment: prices use today's split and dividend adjustment factors")
-	}
-
 	out := bars.Resample(base, req.Interval, req.Market)
-	last := true
-	for len(out) > 0 && !bars.Complete(out[len(out)-1], req.Interval, req.Market, now, session) {
-		if req.IncludeForming {
-			last = false
-			break
-		}
-		out = out[:len(out)-1]
+	// Several trailing bars can be unfinished, since each waits out the delay.
+	done := len(out)
+	for done > 0 && !bars.Complete(out[done-1], req.Interval, req.Market, now, session) {
+		done--
+	}
+	forming := len(out) - done
+	if !req.IncludeForming {
+		out, forming = out[:done], 0
 	}
 	if len(out) == 0 {
 		return View{}, market.Errorf(market.NoData, "no complete %s bar yet; try include_forming", req.Interval)
 	}
 	return View{
-		Instrument: series.Instrument, Interval: req.Interval, Bars: out, LastComplete: last, VolumeProblem: volume,
+		Instrument: series.Instrument, Interval: req.Interval, Bars: out, LastComplete: forming == 0, Forming: forming, VolumeProblem: volume,
 		Adjustment: series.Adjustment, Source: series.Source, FetchedAt: series.FetchedAt, Warnings: warnings,
 	}, nil
 }

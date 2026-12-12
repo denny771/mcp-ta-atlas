@@ -99,7 +99,7 @@ func (h *handlers) addOHLCV(s *mcp.Server) {
 			b := v.Bars[i]
 			out.Bars = append(out.Bars, barOut{
 				Time: stamp(b.Start), Open: round(b.Open), High: round(b.High), Low: round(b.Low), Close: round(b.Close),
-				Volume: b.Volume, Complete: i < len(v.Bars)-1 || v.LastComplete,
+				Volume: b.Volume, Complete: i < len(v.Bars)-v.Forming,
 			})
 		}
 		out.Head = head(symbol, m, &v)
@@ -169,10 +169,10 @@ func point(r indicators.Result, i int) any {
 	return m
 }
 
-func (h *handlers) analyse(ctx context.Context, req service.Request, specs []indicators.Spec, detail string, limit int) *timeframe {
+func (h *handlers) analyse(ctx context.Context, req service.Request, specs []indicators.Spec, detail string, limit int) (*timeframe, *service.View) {
 	v, err := h.svc.View(ctx, req)
 	if err != nil {
-		return &timeframe{Error: err}
+		return &timeframe{Error: err}, nil
 	}
 	tf := &timeframe{Frame: frame(v), Warmup: "full", Values: map[string]any{}, Errors: map[string]*market.Error{}}
 	last := len(v.Bars) - 1
@@ -215,7 +215,7 @@ func (h *handlers) analyse(ctx context.Context, req service.Request, specs []ind
 			tf.Series[i][r.Label] = point(r, from+i)
 		}
 	}
-	return tf
+	return tf, &v
 }
 
 func (h *handlers) addIndicators(s *mcp.Server) {
@@ -278,9 +278,11 @@ func (h *handlers) addIndicators(s *mcp.Server) {
 				res := &symbolResult{Head: head(symbol, m, nil), Timeframes: map[string]*timeframe{}}
 				for _, iv := range ivs {
 					req := service.Request{Symbol: symbol, Market: m, Interval: iv, AsOf: asOf, IncludeForming: in.IncludeForming}
-					res.Timeframes[string(iv)] = h.analyse(ctx, req, specs, in.Detail, limit)
-					if v, err := h.svc.View(ctx, req); err == nil {
-						res.Head = head(symbol, m, &v)
+					// The view comes back with the result: asking again would repeat a failed fetch.
+					tf, v := h.analyse(ctx, req, specs, in.Detail, limit)
+					res.Timeframes[string(iv)] = tf
+					if v != nil {
+						res.Head = head(symbol, m, v)
 					}
 				}
 				out.Results[i] = res

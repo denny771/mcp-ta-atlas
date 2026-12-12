@@ -125,3 +125,18 @@ func TestSearch(t *testing.T) {
 		t.Errorf("%v %v", got, err)
 	}
 }
+
+func TestNoAdjustedClose(t *testing.T) {
+	c := client(t, func(w http.ResponseWriter, _ *http.Request) {
+		body := strings.Replace(fakeChart("1d"), `"adjclose":[{"adjclose":[50,10,200,220,1]}]`, `"adjclose":[]`, 1)
+		_, _ = w.Write([]byte(body))
+	})
+	s, err := c.Bars(context.Background(), query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Adjustment != market.NoDividend || s.Bars[0].Close != 100 ||
+		!strings.Contains(strings.Join(s.Warnings, "; "), "no dividend adjustment") {
+		t.Errorf("%v %+v %v", s.Adjustment, s.Bars[0], s.Warnings)
+	}
+}

@@ -132,3 +132,18 @@ func TestIntradayStubAndVolume(t *testing.T) {
 		t.Error("no volume at all was not noticed")
 	}
 }
+
+func TestOneBadRowDoesNotBlock(t *testing.T) {
+	now := at(nse, "2026-12-11 16:00")
+	bad := bar(nse, "2026-12-09 09:15", 10)
+	bad.Low = 50
+	good, warnings, err := Check(series(bar(nse, "2026-12-08 09:15", 10), bad, bar(nse, "2026-12-10 09:15", 10),
+		bar(nse, "2026-12-11 09:15", 10)), nse, now)
+	if err != nil || len(good) != 3 || !strings.Contains(strings.Join(warnings, " "), "broken rows were dropped: 2026-12-09") {
+		t.Errorf("one bad row: %d bars, %v, %v", len(good), warnings, err)
+	}
+	rows := []market.Bar{bad, bad, bad, bar(nse, "2026-12-11 09:15", 10)}
+	if _, _, err := Check(series(rows...), nse, now); err == nil || err.Code != market.DataQualityBlocked {
+		t.Errorf("three bad rows: %v", err)
+	}
+}

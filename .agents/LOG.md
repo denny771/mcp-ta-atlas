@@ -75,3 +75,9 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
   matched Python TA-Lib to four decimals. US calendar matched every SPY trading day from 2000.
 - Found: Yahoo gives no volume for NSE's opening bar at 1m, 5m, 1h; volume readings are refused there.
 - Not observed: a forming bar with a live market (built on a Saturday). Covered by tests with a fixed clock only.
+
+## 2026-12-13, agent (review fixes)
+- Reviewed the first server version and fixed six findings: unfinished bars marked complete with `include_forming`; `as_of`
+  checked against later rows; one broken row blocking a symbol; `NSE:X.B` becoming a US ticker; repeat fetches after a failure;
+  unadjusted prices labelled adjusted.
+- Left, minor: null volume becomes 0; the 15-minute delay also applies to US intraday; NSE-only bare tickers re-query the US.

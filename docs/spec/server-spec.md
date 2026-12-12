@@ -143,8 +143,9 @@ the SDK with its own text, which does not start with a code. `NaN` and infinity 
 - `BLOCK`: price not above zero; high below low; open or close outside high-low; duplicate or unsorted times.
 - `WARN`: missing sessions against the calendar; zero volume on a traded day; stale last bar; a daily close that moves over 40%.
 
-A broken row older than the latest 250 bars is dropped with a warning instead of blocking the series. An open or close up to 1%
-outside high-low is kept with a warning (Yahoo does this).
+A broken row blocks the series only if it is the latest one, or if 3 or more of the latest 250 are broken. Other broken rows are
+dropped with a warning that names the recent ones. An open or close up to 1% outside high-low is kept with a warning (Yahoo does
+this). With `as_of`, the data is cut first, so later rows neither warn nor block.
 
 **Volume.** Yahoo reports no volume for NSE's opening bar at `1m`, `5m` and `1h` (58 of 60 days at `1h`; `15m` and `30m` are
 fine), and none for indices. Where volume cannot be trusted, `vwap`, `obv`, `vwma` and the volume ratio return `no_data` with
