@@ -48,3 +48,9 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 ## 2026-12-12, agent (language)
 - Maintainer chose Go (DECISIONS.md D8). PR #13 (Tier B re-check) merged earlier with their permission. Next: the
   server spec (issue #7), after checking Go data and calendar libraries. Building is still not approved.
+
+## 2026-12-12, agent (Go library survey)
+- PR #14 (Go choice) merged with the maintainer's permission. Surveyed Go libraries from GitHub only, nothing run:
+  `research/mcp-ta-landscape/go-libraries.md`. Next: the server spec (issue #7).
+
+- Maintainer chose to try a plain Go client for Yahoo before any browser imitation (DECISIONS.md D9).

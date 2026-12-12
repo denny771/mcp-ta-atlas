@@ -58,3 +58,9 @@ SDK for Go, and TA-Lib listing a native Go package (new, not tested). Not yet su
 Go exchange calendars. This is not a go-ahead to build (D1 and issue #8 still apply).
 Note for whoever designs it: the report found that observed latency was dominated by data fetching, so caching and
 concurrent fetches will matter more for speed than the language. It did not benchmark languages.
+
+## D9: Yahoo access starts with a plain client (2026-12-12)
+The server first tries to read Yahoo with a plain Go client that does not pretend to be a browser. Browser TLS
+imitation (as in `go-yfinance`, and by default in Python `yfinance`) is considered only if Yahoo refuses the plain
+client, and needs the maintainer's approval then. Whether the plain client works has **not been tested**; testing it
+needs Go installed, which also needs the maintainer's approval. Yahoo's terms still apply either way.
