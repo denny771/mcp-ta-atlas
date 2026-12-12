@@ -38,3 +38,9 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 - Maintainer approved removing the AI co-author trailer from the first commit. Rewrote `main` (messages only,
   file contents identical), force-pushed with the ruleset briefly disabled, re-enabled and verified it.
   Merged PR #11 earlier the same session. Anyone with a clone made before this must re-clone or reset to `origin/main`.
+
+## 2026-12-12, agent (Tier B re-check, language requirement)
+- Issue #2: the "24 reviewed Tier B did not either" claim was wrong. rs-radar meets all four features narrowly; added
+  `repos/tier-b-recheck.md`, corrected the report and three note lines. Checked in code, nothing run.
+- Maintainer requires Go or Rust for the server (DECISIONS.md D8). Checked on GitHub: official Go SDK v1.9.1 and Rust SDK
+  3.13.0; TA-Lib 0.8.4 lists native Go and Rust packages (not tested).

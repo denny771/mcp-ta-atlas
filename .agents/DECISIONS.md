@@ -49,3 +49,10 @@ Agents may merge a pull request only when the maintainer explicitly says to, for
 The roadmap board is public so contributors can follow it. Visitors can view it but not change it: only
 the maintainer has access to edit. Only issues labelled `task` go on it; only the maintainer can add labels. Contributors take part through issues and comments. Deleting issues is
 restricted to repository admins by GitHub, which is the maintainer only.
+
+## D8: The server is to be written in Go or Rust (2026-12-12)
+The maintainer requires Go or Rust because the server should be very fast. This replaces the report's Python
+recommendation (section 8), which did not evaluate either language. Which of the two is **not yet decided**, and this is
+not a go-ahead to build (D1 and issue #8 still apply).
+Note for whoever designs it: the report found that observed latency was dominated by data fetching, so caching and
+concurrent fetches will matter more for speed than the language. It did not benchmark languages.
