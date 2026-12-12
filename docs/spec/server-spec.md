@@ -25,7 +25,7 @@ Not in the first version: screeners, pivots and support/resistance, ETF facts, c
 |---|---|
 | Bar time | Start of the bar, RFC 3339 with the exchange's UTC offset. Daily and longer bars also carry `session_date` |
 | Closed bars | Analysis uses complete bars only. `include_forming: true` adds the last bar and labels it |
-| Adjustment | Daily and longer: split and dividend adjusted (from `adjclose`). Intraday: no dividend adjustment, since Yahoo sends no `adjclose`. Each series says which |
+| Adjustment | Daily and longer: split and dividend adjusted: open, high, low and close are all scaled by `adjclose/close`. Intraday: no dividend adjustment, since Yahoo sends no `adjclose`. Each series says which |
 | Missing values | Absent or `null` with a reason. Never `0` |
 | Smoothing | RSI, ATR, ADX: Wilder. EMA: seeded with the SMA (TA-Lib `EMAVariationSmaSeed`). Bollinger: population standard deviation **(to validate)** |
 | Source | Every series names its provider and fetch time |

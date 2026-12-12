@@ -9,6 +9,8 @@ Start with [REPORT.md](REPORT.md). It is written to support design and implement
 | `candidates.csv` | All 2,100+ repos considered, with tier and reason |
 | `DISCOVERY.md` | How candidates were found |
 | `repos/` | One note per reviewed repo, with `file:line` evidence |
+| `go-libraries.md` | Go libraries for data, calendars and indicators |
+| `yahoo-and-calendar-checks.md` | Checks run before building: Yahoo access, resampling, India calendar |
 | `repos-manifest.csv` | URL and commit of each repository that was cloned for review |
 | `_raw/*.md` | Findings from the hands-on tests and accuracy checks, provider and library notes, benchmark notes |
 | `_handson/accuracy.csv` | Indicator accuracy results against TA-Lib |
