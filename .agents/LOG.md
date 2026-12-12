@@ -44,3 +44,7 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
   `repos/tier-b-recheck.md`, corrected the report and three note lines. Checked in code, nothing run.
 - Maintainer requires Go or Rust for the server (DECISIONS.md D8). Checked on GitHub: official Go SDK v1.9.1 and Rust SDK
   3.13.0; TA-Lib 0.8.4 lists native Go and Rust packages (not tested).
+
+## 2026-12-12, agent (language)
+- Maintainer chose Go (DECISIONS.md D8). PR #13 (Tier B re-check) merged earlier with their permission. Next: the
+  server spec (issue #7), after checking Go data and calendar libraries. Building is still not approved.
