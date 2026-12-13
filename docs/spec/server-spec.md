@@ -93,8 +93,19 @@ Shared types:
 | `get_ma_analysis` | **`symbol`**, `intervals` (`["1d"]`), `mas` (`["ema20","ema50","sma200"]`), `pairs` (`[["ema20","ema50"],["ema50","sma200"]]`), `as_of` | value, distance in % and ATRs, slope over 5 bars, crosses with date and `bars_since` |
 | `analyze_mtf` | **`symbol`**, `profile` or `intervals`, `as_of` | per-timeframe readings and alignment (section 6) |
 | `get_market_status` | **`market`**, `date` | open / closed / unknown, last closed session, next session, calendar coverage |
+| `get_levels` | **`symbol`**, `interval` (`1d`), `method` (`swings` or `classic`), `strength` (5, max 50), `lookback` (250, max 2000, at least `strength` + 1), `count` (5, max 20), `as_of` | support and resistance with the method named, or classic pivots |
 
-Later: `get_levels`, `scan`, `get_etf_info`.
+Later: `scan`, `get_etf_info`.
+
+`get_levels` reads complete bars only and has no `include_forming`. Every response names its method in `method` and
+`method_description`.
+- `swings` (default): a swing high is a bar whose high is above the highs of the `strength` bars before it and not below the highs of
+  the `strength` bars after it (a flat top counts once, at its first bar); a swing low mirrors this. A swing counts only once those
+  later bars are complete, so nothing looks ahead: the bars up to any date give exactly the swings confirmed by then. Swing highs at
+  or above the last close are resistance, swing lows at or below it are support, nearest first (a level at the close comes first;
+  at equal distance the more recent swing), each with the bar of the extreme, the bar that confirmed it and the distance from
+  the close. A side with no level is left out with a note.
+- `classic`: floor pivots from the last complete bar (PP, R1 to R3, S1 to S3), which apply to the bar after it.
 
 A cross is a change of sign of (first minus second) between two consecutive complete bars. A state such as "above" is never
 reported as a cross.

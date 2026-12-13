@@ -90,3 +90,12 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 - Full review of `main` (docs/reviews/2026-12-13-code-review.md): nine of ten findings fixed; open: India special sessions.
 - Security: the secrets hook is now installed as a copy. `core.hooksPath=.githooks` ran hooks of any checked-out branch,
   so anyone who set it should run `git config --unset core.hooksPath`.
+
+## 2026-12-13, agent (get_levels, issue #29)
+- Added `get_levels` (`internal/levels`, `internal/tools/levels.go`): `swings` (default) gives support and resistance from
+  confirmed swing lows and highs; `classic` gives floor pivots from the last complete bar. Both name the method and read complete bars only.
+- No lookahead is tested: a prefix of the bars gives exactly the swings confirmed inside it, and a swing low is absent with
+  `as_of` on the day just before the bar that confirms it (`strength` bars after the low) and present on that day. Tested with
+  made-up data only, not against live Yahoo.
+- Levels sort by the size of their distance from the close (a swing low equal to the close comes first and survives `count`);
+  `lookback` below `strength` + 1 is refused, since no swing could be found.
