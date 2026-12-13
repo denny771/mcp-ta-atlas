@@ -1,9 +1,11 @@
 #!/bin/sh
 # Blocks commits that contain secrets. Enable once per clone:
-#   git config core.hooksPath .githooks
+#   cp .githooks/pre-commit .git/hooks/pre-commit
+# Copy it from main. Do not point core.hooksPath at this folder: git would then run
+# the hooks of whatever branch is checked out, including one from a stranger's fork.
 # See .agents/SECRETS.md for why and how.
 
-staged=$(git diff --cached --name-only --diff-filter=ACM)
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
 [ -z "$staged" ] && exit 0
 
 fail=0
@@ -19,7 +21,7 @@ for f in $staged; do
 done
 
 # 2. Token-shaped strings in the staged diff
-if git diff --cached -U0 | grep -E -q '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|gho_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'; then
+if git diff --cached -U0 --text | grep -E -q '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|gho_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'; then
   echo "BLOCKED: staged changes contain something that looks like an API token or private key."
   fail=1
 fi
