@@ -81,3 +81,31 @@ func TestResolveRemembersOnlyCertainAnswers(t *testing.T) {
 		}
 	}
 }
+
+func TestAsOfBeforeTheCalendar(t *testing.T) {
+	day := func(d int) market.Bar {
+		return market.Bar{Start: time.Date(2012, 3, d, 9, 15, 0, 0, market.IndiaNSE.Location()), Open: 1, High: 1, Low: 1, Close: 1, Volume: 1}
+	}
+	svc := New(stub{day(12), day(15), day(16)}, func() time.Time { return time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC) })
+	for _, c := range []struct {
+		iv   market.Interval
+		day  int
+		bars int
+	}{{market.D1, 15, 2}, {market.W1, 16, 1}} {
+		req := Request{Symbol: "AAA", Market: market.IndiaNSE, Interval: c.iv, AsOf: time.Date(2012, 3, c.day, 0, 0, 0, 0, time.UTC)}
+		v, err := svc.View(context.Background(), req)
+		if err != nil || len(v.Bars) != c.bars || !strings.Contains(strings.Join(v.Warnings, "; "), "calendar_unknown") {
+			t.Errorf("%s: %d bars, %v, %v", c.iv, len(v.Bars), v.Warnings, err)
+		}
+	}
+}
+
+func TestCacheExpiresAtTheOpen(t *testing.T) {
+	now := time.Date(2026, 12, 10, 9, 29, 0, 0, market.US.Location())
+	svc := New(stub{}, func() time.Time { return now })
+	q := provider.Query{Symbol: "AAA", Market: market.US, Interval: market.D1}
+	svc.store(q, market.Series{})
+	if got := svc.cache[q].expires; !got.Equal(now.Add(time.Minute)) {
+		t.Errorf("expires %v", got)
+	}
+}

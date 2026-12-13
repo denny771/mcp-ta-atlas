@@ -146,6 +146,7 @@ type Frame struct {
 	SessionDate string   `json:"session_date,omitempty"`
 	Complete    bool     `json:"complete"`
 	Adjustment  string   `json:"adjustment,omitempty"`
+	FetchedAt   string   `json:"fetched_at,omitempty"`
 	BarsUsed    int      `json:"bars_used,omitempty"`
 	Close       *float64 `json:"close,omitempty"`
 	Warnings    []string `json:"warnings,omitempty"`
@@ -155,7 +156,7 @@ func frame(v service.View) Frame {
 	last := v.Bars[len(v.Bars)-1]
 	f := Frame{
 		BarTime: stamp(last.Start), Complete: v.LastComplete, Adjustment: string(v.Adjustment),
-		BarsUsed: len(v.Bars), Close: num(last.Close), Warnings: v.Warnings,
+		BarsUsed: len(v.Bars), Close: num(last.Close), Warnings: v.Warnings, FetchedAt: stamp(v.FetchedAt),
 	}
 	if !v.Interval.Intraday() {
 		f.SessionDate = last.Start.Format(time.DateOnly)

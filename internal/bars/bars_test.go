@@ -147,3 +147,19 @@ func TestOneBadRowDoesNotBlock(t *testing.T) {
 		t.Errorf("three bad rows: %v", err)
 	}
 }
+
+func TestBrokenLatestRow(t *testing.T) {
+	bad := bar(nse, "2026-12-11 09:15", 10)
+	bad.Low = 50
+	good := bar(nse, "2026-12-10 09:15", 10)
+	rows, warnings, err := Check(series(good, bad), nse, at(nse, "2026-12-11 11:00"))
+	if err != nil || len(rows) != 1 || !strings.Contains(strings.Join(warnings, " "), "unfinished") {
+		t.Errorf("forming: %d bars, %v, %v", len(rows), warnings, err)
+	}
+	bad.Start = at(nse, "2026-12-11 15:25")
+	s := series(good, bad, bar(nse, "2026-12-11 15:30", 10))
+	s.Interval = market.M5
+	if _, _, err := Check(s, nse, at(nse, "2026-12-11 16:00")); err == nil || err.Code != market.DataQualityBlocked {
+		t.Errorf("broken bar before a close quote: %v", err)
+	}
+}

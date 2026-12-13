@@ -45,7 +45,7 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 	var out []market.Bar
 	var warnings, blocked []string
 	index := strings.HasPrefix(s.Instrument.Symbol, "^")
-	dropped, outside, latest := 0, 0, false
+	dropped, outside, unfinished, latest := 0, 0, 0, false
 
 	for i, b := range s.Bars {
 		flat := !(b.Volume > 0) && b.Open == b.High && b.High == b.Low && b.Low == b.Close
@@ -57,10 +57,15 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 				continue // a quote stamped at or after the close, not a bar
 			}
 		}
-		if why := broken(b); why != "" {
+		why := broken(b)
+		if why != "" && !Complete(b, s.Interval, m, now, s.Session) {
+			unfinished++ // it may still be corrected, and analysis would leave it out
+			continue
+		}
+		latest = why != "" // of the rows that are bars, not the last raw one
+		if why != "" {
 			if i >= len(s.Bars)-Recent {
 				blocked = append(blocked, b.Start.Format(time.DateOnly)+": "+why)
-				latest = latest || i == len(s.Bars)-1
 			} else {
 				dropped++
 			}
@@ -81,6 +86,24 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 	}
 	if len(out) == 0 {
 		return nil, nil, market.Errorf(market.NoData, "no usable bars for %s", s.Instrument.Symbol)
+	}
+	if n := len(s.Dropped); n > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d rows with missing prices were dropped", n))
+	}
+	if n := len(s.Unadjusted); n > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d bars have no adjusted close and carry no dividend adjustment", n))
+	}
+	silent := 0
+	for _, b := range out {
+		if math.IsNaN(b.Volume) {
+			silent++
+		}
+	}
+	if silent > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d rows have no volume figure", silent))
+	}
+	if unfinished > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d broken unfinished rows were dropped", unfinished))
 	}
 	if dropped > 0 {
 		warnings = append(warnings, fmt.Sprintf("%d broken older rows were dropped", dropped))
@@ -118,8 +141,12 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 			warnings = append(warnings, w)
 		}
 	}
-	if _, to := calendar.Coverage(m); dateOf(now, m).After(to) {
+	from, to := calendar.Coverage(m)
+	if dateOf(now.Add(-time.Second), m).After(to) {
 		warnings = append(warnings, "calendar_unknown: the "+string(m)+" calendar ends on "+to.Format(time.DateOnly))
+	}
+	if last.Before(from) {
+		warnings = append(warnings, "calendar_unknown: the "+string(m)+" calendar starts on "+from.Format(time.DateOnly))
 	}
 	return out, warnings, nil
 }
@@ -220,6 +247,11 @@ func periodComplete(bar, today time.Time, iv market.Interval, m market.Market, n
 		day := calendar.Lookup(m, time.Date(d.Year(), d.Month(), d.Day(), 12, 0, 0, 0, m.Location()))
 		switch day.Status {
 		case calendar.Unknown:
+			// Before the calendar starts, a weekend is safely taken as closed.
+			from, _ := calendar.Coverage(m)
+			if d.Before(from) && (d.Weekday() == time.Saturday || d.Weekday() == time.Sunday) {
+				continue
+			}
 			return false
 		case calendar.Open:
 			if d.After(today) || day.Close.IsZero() || now.Before(day.Close.Add(Delay)) {
@@ -279,4 +311,10 @@ func Resample(base []market.Bar, iv market.Interval, m market.Market) []market.B
 		return group(base, func(b market.Bar) string { return bucket(b).Format(time.RFC3339) }, bucket)
 	}
 	return base
+}
+
+// Short reports whether an intraday bar is cut off by the end of its session.
+func Short(b market.Bar, iv market.Interval, m market.Market) bool {
+	day := calendar.Lookup(m, b.Start)
+	return iv.Intraday() && !day.Close.IsZero() && b.Start.Add(iv.Duration()).After(day.Close)
 }

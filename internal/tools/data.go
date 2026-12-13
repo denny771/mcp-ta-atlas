@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -46,6 +47,7 @@ type ohlcvIn struct {
 
 type barOut struct {
 	Time     string   `json:"time"`
+	Session  string   `json:"session_date,omitempty"` // daily and longer bars
 	Open     float64  `json:"open"`
 	High     float64  `json:"high"`
 	Low      float64  `json:"low"`
@@ -105,6 +107,11 @@ func (h *handlers) addOHLCV(s *mcp.Server) {
 		out.Head = head(symbol, m, &v)
 		out.Interval, out.Adjustment, out.FetchedAt = in.Interval, string(v.Adjustment), stamp(v.FetchedAt)
 		out.Truncated, out.Warnings = from > 0, v.Warnings
+		if !v.Interval.Intraday() {
+			for i := range out.Bars {
+				out.Bars[i].Session = v.Bars[from+i].Start.Format(time.DateOnly)
+			}
+		}
 		last := out.Bars[len(out.Bars)-1]
 		return text(fmt.Sprintf("%s %s: %d bars, last %s close %g", symbol, in.Interval, len(out.Bars), last.Time, last.Close)), out, nil
 	})
@@ -131,13 +138,15 @@ type indicatorsIn struct {
 type timeframe struct {
 	Frame
 	// Warmup is "full", or "partial" when a smoothed value has too little history.
-	Warmup   string                   `json:"warmup,omitempty"`
-	Partial  []string                 `json:"partial,omitempty"`
-	Values   map[string]any           `json:"values,omitempty"`
-	Previous map[string]any           `json:"previous,omitempty"`
-	Series   []map[string]any         `json:"series,omitempty"`
-	Errors   map[string]*market.Error `json:"errors,omitempty"`
-	Error    *market.Error            `json:"error,omitempty"`
+	Warmup   string           `json:"warmup,omitempty"`
+	Partial  []string         `json:"partial,omitempty"`
+	Values   map[string]any   `json:"values,omitempty"`
+	Previous map[string]any   `json:"previous,omitempty"`
+	Series   []map[string]any `json:"series,omitempty"`
+	// Truncated says that series holds only the latest rows.
+	Truncated bool                     `json:"truncated,omitempty"`
+	Errors    map[string]*market.Error `json:"errors,omitempty"`
+	Error     *market.Error            `json:"error,omitempty"`
 }
 
 type symbolResult struct {
@@ -178,6 +187,7 @@ func (h *handlers) analyse(ctx context.Context, req service.Request, specs []ind
 	last := len(v.Bars) - 1
 	from := max(0, len(v.Bars)-limit)
 	if detail == "series" {
+		tf.Truncated = from > 0
 		for i := from; i <= last; i++ {
 			tf.Series = append(tf.Series, map[string]any{"time": stamp(v.Bars[i].Start), "close": num(v.Bars[i].Close)})
 		}
@@ -196,12 +206,15 @@ func (h *handlers) analyse(ctx context.Context, req service.Request, specs []ind
 			e := market.Errorf(market.InsufficientHistory, "%s needs %d bars", r.Label, r.MinBars)
 			e.NeedBars, e.HaveBars = r.MinBars, len(v.Bars)
 			if len(v.Bars) >= r.MinBars {
-				e = market.Errorf(market.NoData, "%s is undefined here, for example because no volume traded", r.Label)
+				e = market.Errorf(market.NoData, "%s is undefined here, for example because volume is missing or zero", r.Label)
 			}
 			tf.Errors[r.Label] = e
 			continue
 		}
 		tf.Values[r.Label] = point(r, last)
+		if r.Note != "" {
+			tf.Warnings = append(slices.Clip(tf.Warnings), r.Note)
+		}
 		if len(v.Bars) < r.FullBars {
 			tf.Warmup, tf.Partial = "partial", append(tf.Partial, r.Label)
 		}

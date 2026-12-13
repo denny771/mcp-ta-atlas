@@ -87,7 +87,7 @@ Shared types:
 
 | Tool | Input (required in bold) | Returns |
 |---|---|---|
-| `resolve_symbol` | **`query`**, `market` | matches with symbol, name, exchange, currency, type |
+| `resolve_symbol` | **`query`**, `market` | matches with symbol, name, exchange, type |
 | `get_ohlcv` | **`symbol`**, **`interval`**, `limit` (100, max 500), `include_forming`, `as_of` | bars |
 | `get_indicators` | **`symbols`** (max 10), **`intervals`** (max 5), **`indicators`** `[{name, params}]` (max 15), `detail`, `include_forming`, `as_of` | values per symbol and interval |
 | `get_ma_analysis` | **`symbol`**, `intervals` (`["1d"]`), `mas` (`["ema20","ema50","sma200"]`), `pairs` (`[["ema20","ema50"],["ema50","sma200"]]`), `as_of` | value, distance in % and ATRs, slope over 5 bars, crosses with date and `bars_since` |
@@ -114,7 +114,7 @@ reported as a cross.
  "conventions": {"rsi": "wilder", "ema_seed": "sma"}}
 ```
 
-Values are placeholders. `series` output keeps the most recent rows and adds `truncated`, `first` and `last`. The tool result's
+Values are placeholders. `series` output keeps the most recent rows and adds `truncated`. The tool result's
 text is a one or two line summary: left empty, the Go SDK repeats the whole JSON there, which doubles the token cost.
 
 ## 5. Errors and data quality
@@ -125,14 +125,14 @@ only a failure of the whole request is a tool error. A tool error's text starts 
 | Code | Meaning | Extra fields | Retry? |
 |---|---|---|---|
 | `invalid_argument` | bad or conflicting input | `field` | no |
-| `unknown_symbol` | provider has no such symbol | `suggestions` | no |
+| `unknown_symbol` | provider has no such symbol | | no |
 | `ambiguous_symbol` | several markets match | `choices` | no |
-| `unsupported_interval` | interval not available for this data | `supported` | no |
+| `unsupported_interval` | interval not available for this data | | no |
 | `insufficient_history` | too few bars for a value | `need_bars`, `have_bars` | no |
 | `no_data` | provider returned nothing for the range | | maybe |
 | `rate_limited` | provider refused for rate | `retry_after_s` | yes |
-| `provider_unavailable` | network, block or format change | `provider` | yes |
-| `calendar_unknown` | date outside calendar coverage (a warning on data tools) | `covered_until` | no |
+| `provider_unavailable` | network, block or format change | | yes |
+| `calendar_unknown` | date outside calendar coverage (a warning on data tools) | | no |
 | `data_quality_blocked` | data failed the checks below | `problems` | no |
 
 Every message says what to try next. No failure is returned as an empty success. Arguments that fail the schema are rejected by
@@ -145,7 +145,11 @@ the SDK with its own text, which does not start with a code. `NaN` and infinity 
 
 A broken row blocks the series only if it is the latest one, or if 3 or more of the latest 250 are broken. Other broken rows are
 dropped with a warning that names the recent ones. An open or close up to 1% outside high-low is kept with a warning (Yahoo does
-this). With `as_of`, the data is cut first, so later rows neither warn nor block.
+this). A broken row that is still forming is dropped with a warning and never blocks. With `as_of`, the data is cut first,
+so later rows neither warn nor block, and a past date counts as complete even outside calendar coverage.
+
+Crypto, currencies, futures and options are refused. The volume ratio compares a bar cut short by the close only with
+short bars of the same time.
 
 **Volume.** Yahoo reports no volume for NSE's opening bar at `1m`, `5m` and `1h` (58 of 60 days at `1h`; `15m` and `30m` are
 fine), and none for indices. Where volume cannot be trusted, `vwap`, `obv`, `vwma` and the volume ratio return `no_data` with
@@ -245,14 +249,14 @@ The India data **ends on 2026-12-31**: until 2027 holidays are added from the ex
 `unknown`, and the server works in that state. See `NOTICE` for the data's licence.
 
 **`as_of`** cuts all bars after that date, for every timeframe. In the first version prices keep **today's** adjustment factors,
-and the response says so (`"as_of_adjustment": "current"`).
+and the response says so (an `as_of_adjustment` warning).
 
 ## 8. Speed
 
 In the servers tested for the report, time appeared to go mostly on fetching. The design therefore:
 
 - caches series in memory, keyed by provider, symbol, base interval and adjustment, until the next bar can close (a forming
-  bar: 60 seconds);
+  bar: 60 seconds), and never past the next open;
 - merges identical requests in flight;
 - limits the request rate per provider, with at most 4 fetches at once;
 - puts a `context` deadline on every provider call;

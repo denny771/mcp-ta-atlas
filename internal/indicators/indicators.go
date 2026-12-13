@@ -255,6 +255,8 @@ type Result struct {
 	Values  map[string][]float64
 	// MinBars is needed for any value, FullBars for a fully warmed-up one.
 	MinBars, FullBars int
+	// Note, when set, tells the reader something about these values.
+	Note string
 }
 
 // Compute runs the indicator over bars, oldest first. VWAP restarts every day.
@@ -291,7 +293,7 @@ func Compute(s Spec, bars []market.Bar, iv market.Interval) (Result, *market.Err
 		from = to
 	}
 	if s.Name == "obv" || s.Name == "vwma" {
-		maskUnknownVolume(s, bars, r.Values["value"])
+		r.Note = maskUnknownVolume(s, bars, r.Values["value"])
 	}
 	if s.Name == "vwap" {
 		// With nothing traded yet that day there is no average price, not zero.
@@ -348,7 +350,7 @@ func run(def definition, params []float64, bars []market.Bar, r Result, offset i
 
 // maskUnknownVolume removes values that depend on a bar whose volume is unknown.
 // OBV accumulates from the first bar used, so it starts again after the last one.
-func maskUnknownVolume(s Spec, bars []market.Bar, values []float64) {
+func maskUnknownVolume(s Spec, bars []market.Bar, values []float64) string {
 	last := -1
 	for i, b := range bars {
 		if math.IsNaN(b.Volume) {
@@ -359,7 +361,7 @@ func maskUnknownVolume(s Spec, bars []market.Bar, values []float64) {
 		}
 	}
 	if s.Name != "obv" || last < 0 {
-		return
+		return ""
 	}
 	for i := range last + 1 {
 		values[i] = math.NaN()
@@ -370,4 +372,5 @@ func maskUnknownVolume(s Spec, bars []market.Bar, values []float64) {
 			values[i] -= shift
 		}
 	}
+	return "obv restarts after " + bars[last].Start.Format(time.DateOnly) + ", where volume is unknown"
 }

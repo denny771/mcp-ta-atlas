@@ -85,3 +85,8 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
 ## 2026-12-13, agent (minor review fixes)
 - Fixed: a missing volume is now null, not 0, and volume indicators skip what depends on it; bare NSE-only tickers are
   remembered, only when the US certainly lacks the name. Open: the 15-minute delay for US intraday data.
+
+## 2026-12-13, agent (code and security review fixes)
+- Full review of `main` (docs/reviews/2026-12-13-code-review.md): nine of ten findings fixed; open: India special sessions.
+- Security: the secrets hook is now installed as a copy. `core.hooksPath=.githooks` ran hooks of any checked-out branch,
+  so anyone who set it should run `git config --unset core.hooksPath`.

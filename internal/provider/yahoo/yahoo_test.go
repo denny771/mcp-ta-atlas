@@ -82,7 +82,7 @@ func TestBars(t *testing.T) {
 	if last := s.Bars[1]; last.Close != 220 || last.Volume != 7 {
 		t.Errorf("repeated time should keep the last row: %+v", last)
 	}
-	if s.Adjustment != market.SplitDividend || s.Session == nil || len(s.Warnings) != 1 {
+	if s.Adjustment != market.SplitDividend || s.Session == nil || len(s.Dropped) != 1 {
 		t.Errorf("series: %v %v %v", s.Adjustment, s.Session, s.Warnings)
 	}
 }
@@ -136,8 +136,7 @@ func TestNoAdjustedClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Adjustment != market.NoDividend || s.Bars[0].Close != 100 ||
-		!strings.Contains(strings.Join(s.Warnings, "; "), "no dividend adjustment") {
+	if s.Adjustment != market.NoDividend || s.Bars[0].Close != 100 || len(s.Unadjusted) == 0 {
 		t.Errorf("%v %+v %v", s.Adjustment, s.Bars[0], s.Warnings)
 	}
 }
@@ -150,7 +149,7 @@ func TestMissingVolumeIsNotZero(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !math.IsNaN(s.Bars[0].Volume) || s.Bars[1].Volume != 7 || !strings.Contains(strings.Join(s.Warnings, "; "), "no volume figure") {
+	if !math.IsNaN(s.Bars[0].Volume) || s.Bars[1].Volume != 7 {
 		t.Errorf("%+v %v", s.Bars, s.Warnings)
 	}
 }
