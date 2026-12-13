@@ -29,6 +29,7 @@ Point your MCP client at the built program (it speaks MCP on stdin and stdout). 
 | `get_indicators` | SMA, EMA, WMA, HMA, VWMA, DEMA, TEMA, RSI, MACD, Bollinger, ATR, ADX, Stochastic, OBV, VWAP, Supertrend |
 | `get_ma_analysis` | moving averages: distance, slope, last crosses |
 | `analyze_mtf` | trend and momentum across timeframes, with reasons; no score, no advice |
+| `get_levels` | support and resistance from confirmed swings, or classic pivots; the method is named |
 | `get_market_status` | open or closed, last and next session |
 
 Symbols: `AAPL`, `SPY`, `RELIANCE.NS`, `RELIANCE.BO`, `^NSEI`.

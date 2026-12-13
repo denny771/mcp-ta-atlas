@@ -1,4 +1,4 @@
-// Package tools exposes the server's six MCP tools.
+// Package tools exposes the server's seven MCP tools.
 package tools
 
 import (
@@ -32,6 +32,7 @@ func New(svc *service.Service, version string) *mcp.Server {
 	h.addIndicators(s)
 	h.addMA(s)
 	h.addMTF(s)
+	h.addLevels(s)
 	h.addStatus(s)
 	return s
 }

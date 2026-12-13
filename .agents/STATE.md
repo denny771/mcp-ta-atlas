@@ -1,9 +1,9 @@
 # Project state
 
-_Last updated: 2026-12-12. Update this before you stop working._
+_Last updated: 2026-12-13. Update this before you stop working._
 
 ## One-line summary
-The research is complete and **the first version of the Go server is built** (six tools, US and India, Yahoo). The repository
+The research is complete and **the first version of the Go server is built** (seven tools, US and India, Yahoo; `get_levels` added for issue #29). The repository
 is public at https://github.com/denny771/mcp-ta-atlas, and `main` is protected (pull requests only; only the maintainer merges).
 
 ## Done
@@ -31,7 +31,7 @@ is public at https://github.com/denny771/mcp-ta-atlas, and `main` is protected (
 4. **Optional:** `gh auth logout` when you no longer need the CLI logged in (it holds a token with
    `repo`, `read:org`, `gist`, `project` scopes).
 5. **Next for the server** (nothing started): watch it with a market open (a forming bar was never seen live); add India's
-   2027 holidays when NSE publishes them (the calendar ends 2026-12-31); a provider fallback; `get_levels`, `scan`,
+   2027 holidays when NSE publishes them (the calendar ends 2026-12-31); a provider fallback; `scan`,
    `get_etf_info`; releases with built binaries. Open checks: whether Yahoo's intraday prices are split adjusted, and its real US delay (15 minutes is assumed; measure
    with the market open).
 6. **Spec and decisions:** `docs/spec/server-spec.md`, DECISIONS.md D8 to D12.

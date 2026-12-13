@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/denny771/mcp-ta-atlas/internal/calendar"
+	"github.com/denny771/mcp-ta-atlas/internal/levels"
 	"github.com/denny771/mcp-ta-atlas/internal/market"
 	"github.com/denny771/mcp-ta-atlas/internal/provider"
 	"github.com/denny771/mcp-ta-atlas/internal/service"
@@ -64,6 +66,18 @@ func (f fake) Bars(_ context.Context, q provider.Query) (market.Series, error) {
 	if q.Symbol == "GAP" {
 		out[len(out)-2].Volume = math.NaN()
 	}
+	if q.Symbol == "TOUCH" && q.Interval == market.D1 {
+		// The last complete bar (the one before Friday's forming bar) closes exactly at the
+		// latest swing low of strength 5 whose confirming bars it does not belong to.
+		last := len(out) - 2
+		sws := levels.Swings(out[:last+1], 5)
+		for i := len(sws) - 1; i >= 0; i-- {
+			if sw := sws[i]; !sw.High && sw.Confirmed < last {
+				out[last].Low, out[last].Close = min(out[last].Low, sw.Price), sw.Price
+				break
+			}
+		}
+	}
 	return market.Series{
 		Instrument: market.Instrument{Symbol: q.Symbol, Name: "Fake", Currency: "USD"},
 		Interval:   q.Interval, Bars: out, Adjustment: market.SplitDividend, Source: "fake", FetchedAt: now,
@@ -72,7 +86,7 @@ func (f fake) Bars(_ context.Context, q provider.Query) (market.Series, error) {
 
 func session(t *testing.T) *mcp.ClientSession {
 	t.Helper()
-	p := fake{known: map[string]bool{"AAA": true, "BBB": true, "BBB.NS": true, "GAP": true}}
+	p := fake{known: map[string]bool{"AAA": true, "BBB": true, "BBB.NS": true, "GAP": true, "TOUCH": true}}
 	server := New(service.New(p, func() time.Time { return now }), "test")
 	ct, st := mcp.NewInMemoryTransports()
 	ctx := context.Background()
@@ -114,7 +128,7 @@ func call(t *testing.T, s *mcp.ClientSession, name string, args map[string]any, 
 
 type args = map[string]any
 
-func TestSixReadOnlyTools(t *testing.T) {
+func TestReadOnlyTools(t *testing.T) {
 	res, err := session(t).ListTools(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +140,7 @@ func TestSixReadOnlyTools(t *testing.T) {
 			t.Errorf("%s is not marked read-only", tool.Name)
 		}
 	}
-	want := "analyze_mtf get_indicators get_ma_analysis get_market_status get_ohlcv resolve_symbol"
+	want := "analyze_mtf get_indicators get_levels get_ma_analysis get_market_status get_ohlcv resolve_symbol"
 	if got := strings.Join(names, " "); got != want {
 		t.Errorf("tools: %s", got)
 	}
@@ -148,6 +162,10 @@ func TestBadArguments(t *testing.T) {
 		{"get_ohlcv", args{"symbol": "ALPHA LTD", "interval": "1d"}, "invalid_argument"},
 		{"analyze_mtf", args{"symbol": "AAA", "profile": "swing", "intervals": []string{"1d"}}, "not both"},
 		{"get_ma_analysis", args{"symbol": "AAA", "mas": []string{"foo9"}}, "moving average"},
+		{"get_levels", args{"symbol": "AAA", "method": "fibonacci"}, "enum"},
+		{"get_levels", args{"symbol": "AAA", "strength": 51}, "strength"},
+		{"get_levels", args{"symbol": "AAA", "method": "classic", "count": 3}, "swings method"},
+		{"get_levels", args{"symbol": "AAA", "strength": 5, "lookback": 5}, "lookback"},
 		{"get_indicators", args{"symbols": []string{"AAA"}, "intervals": []string{"1d"},
 			"indicators": []args{{"name": "sma", "params": args{"len": 3}}}}, "parameters"},
 	}
@@ -279,5 +297,138 @@ func TestMissingVolumeIsNull(t *testing.T) {
 	}
 	if said, isError := call(t, s, "analyze_mtf", args{"symbol": "GAP", "market": "US"}, nil); isError {
 		t.Error(said)
+	}
+}
+
+func TestLevelsUseOnlyConfirmedSwings(t *testing.T) {
+	s := session(t)
+	var out levelsOut
+	said, isError := call(t, s, "get_levels", args{"symbol": "AAA", "count": 20}, &out)
+	if isError {
+		t.Fatal(said)
+	}
+	if out.Method != "swings" || !strings.Contains(out.MethodDescription, "5 bars") || out.Strength != 5 {
+		t.Errorf("the method must be named: %+v", out)
+	}
+	// At 11:00 on Friday the day's bar is forming, so the last bar used is Thursday's.
+	if !strings.HasPrefix(out.BarTime, "2026-12-10") || !out.Complete || len(out.Support) == 0 {
+		t.Fatalf("levels: %+v", out)
+	}
+	for _, l := range append(slices.Clone(out.Support), out.Resistance...) {
+		if l.BarsSince < out.Strength || l.ConfirmedAt > out.BarTime || l.Time >= l.ConfirmedAt {
+			t.Errorf("%+v is not confirmed by the bars used", l)
+		}
+	}
+
+	// The bar that confirms a swing is the strength-th bar after it.
+	swing := out.Support[0]
+	var daily ohlcvOut
+	n := out.Strength + 1
+	call(t, s, "get_ohlcv", args{"symbol": "AAA", "interval": "1d", "limit": n, "as_of": swing.ConfirmedAt[:10]}, &daily)
+	if len(daily.Bars) != n || daily.Bars[0].Time != swing.Time || daily.Bars[n-1].Time != swing.ConfirmedAt {
+		t.Fatalf("%s is not confirmed %d bars after %s: %+v", swing.ConfirmedAt, out.Strength, swing.Time, daily.Bars)
+	}
+	// The same swing, asked about on the day just before the one that confirms it and on that day.
+	dayBefore := daily.Bars[n-2].Time[:10]
+	var before, after levelsOut
+	if said, isError := call(t, s, "get_levels", args{"symbol": "AAA", "count": 20, "as_of": dayBefore}, &before); isError {
+		t.Fatal(said)
+	}
+	if said, isError := call(t, s, "get_levels", args{"symbol": "AAA", "count": 20, "as_of": swing.ConfirmedAt[:10]}, &after); isError {
+		t.Fatal(said)
+	}
+	has := func(o levelsOut) bool {
+		return slices.ContainsFunc(o.Support, func(l level) bool { return l.Time == swing.Time })
+	}
+	if has(before) {
+		t.Errorf("the swing low of %s was reported on %s, before it was confirmed: %+v", swing.Time, dayBefore, before.Support)
+	}
+	if !has(after) {
+		t.Errorf("the swing low of %s is missing once confirmed: %+v", swing.Time, after.Support)
+	}
+}
+
+func TestClassicPivotsComeFromTheLastCompleteBar(t *testing.T) {
+	s := session(t)
+	var bars ohlcvOut
+	call(t, s, "get_ohlcv", args{"symbol": "AAA", "interval": "1wk", "limit": 1}, &bars)
+	var out levelsOut
+	said, isError := call(t, s, "get_levels", args{"symbol": "AAA", "interval": "1wk", "method": "classic"}, &out)
+	if isError {
+		t.Fatal(said)
+	}
+	b := bars.Bars[0]
+	pp := (b.High + b.Low + b.Close) / 3
+	if out.Method != "classic" || out.MethodDescription == "" || out.Pivots == nil {
+		t.Fatalf("classic: %+v", out)
+	}
+	if p := out.Pivots; p.BasedOn != b.Time || math.Abs(*p.PP-pp) > 1e-3 || math.Abs(*p.R1-(2*pp-b.Low)) > 1e-3 {
+		t.Errorf("pivots %+v from bar %+v", *p, b)
+	}
+}
+
+// distances lists the distances of levels from the close, for messages.
+func distances(ls []level) []float64 {
+	var out []float64
+	for _, l := range ls {
+		out = append(out, *l.DistancePct)
+	}
+	return out
+}
+
+func TestSupportAtTheCloseComesFirst(t *testing.T) {
+	s := session(t)
+	var all, one levelsOut
+	if said, isError := call(t, s, "get_levels", args{"symbol": "TOUCH", "count": 20}, &all); isError {
+		t.Fatal(said)
+	}
+	if len(all.Support) < 2 {
+		t.Fatalf("the series needs a support at the close and one below it: %v", distances(all.Support))
+	}
+	if l := all.Support[0]; *l.DistancePct != 0 || *l.Price != *all.Close {
+		t.Errorf("the swing low at the close %v must come first: %v", *all.Close, distances(all.Support))
+	}
+	for i := 1; i < len(all.Support); i++ {
+		if math.Abs(*all.Support[i].DistancePct) < math.Abs(*all.Support[i-1].DistancePct) {
+			t.Errorf("support is not nearest first: %v", distances(all.Support))
+		}
+	}
+	if said, isError := call(t, s, "get_levels", args{"symbol": "TOUCH", "count": 1}, &one); isError {
+		t.Fatal(said)
+	}
+	if len(one.Support) != 1 || *one.Support[0].DistancePct != 0 {
+		t.Errorf("count 1 must keep the swing low at the close: %v", distances(one.Support))
+	}
+}
+
+func TestNearestFirstIsAnOrdering(t *testing.T) {
+	at := func(d float64, barsSince int) level { return level{DistancePct: &d, BarsSince: barsSince} }
+	cases := []struct {
+		name string
+		a, b level
+		want int // sign of nearestFirst(a, b)
+	}{
+		{"support at the close before support below", at(0, 9), at(-2, 1), -1},
+		{"nearer support first", at(-1, 9), at(-3, 1), -1},
+		{"nearer resistance first", at(1, 9), at(3, 1), -1},
+		{"resistance at the close before resistance above", at(0, 9), at(2, 1), -1},
+		{"equal distance, more recent first", at(-2, 1), at(-2, 7), -1},
+		{"same level", at(-2, 3), at(-2, 3), 0},
+	}
+	sign := func(v int) int { return min(max(v, -1), 1) }
+	for _, c := range cases {
+		if got := sign(nearestFirst(c.a, c.b)); got != c.want {
+			t.Errorf("%s: nearestFirst(a, b) = %d, want %d", c.name, got, c.want)
+		}
+		if got := sign(nearestFirst(c.b, c.a)); got != -c.want {
+			t.Errorf("%s: nearestFirst(b, a) = %d, want %d", c.name, got, -c.want)
+		}
+	}
+	for _, order := range [][]float64{{-2, 0}, {0, -2}} {
+		ls := []level{at(order[0], 1), at(order[1], 1)}
+		slices.SortStableFunc(ls, nearestFirst)
+		if *ls[0].DistancePct != 0 {
+			t.Errorf("sorting %v puts %v first", order, *ls[0].DistancePct)
+		}
 	}
 }
