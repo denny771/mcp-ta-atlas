@@ -2,6 +2,7 @@ package yahoo
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -138,5 +139,18 @@ func TestNoAdjustedClose(t *testing.T) {
 	if s.Adjustment != market.NoDividend || s.Bars[0].Close != 100 ||
 		!strings.Contains(strings.Join(s.Warnings, "; "), "no dividend adjustment") {
 		t.Errorf("%v %+v %v", s.Adjustment, s.Bars[0], s.Warnings)
+	}
+}
+
+func TestMissingVolumeIsNotZero(t *testing.T) {
+	c := client(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(strings.Replace(fakeChart("1d"), `"volume":[5,5,5,7,1]`, `"volume":[null,5,5,7,1]`, 1)))
+	})
+	s, err := c.Bars(context.Background(), query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !math.IsNaN(s.Bars[0].Volume) || s.Bars[1].Volume != 7 || !strings.Contains(strings.Join(s.Warnings, "; "), "no volume figure") {
+		t.Errorf("%+v %v", s.Bars, s.Warnings)
 	}
 }

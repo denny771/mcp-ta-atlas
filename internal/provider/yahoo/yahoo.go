@@ -214,7 +214,7 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 		s.Session = &market.Session{Start: time.Unix(p.Start, 0).In(loc), End: time.Unix(p.End, 0).In(loc)}
 	}
 
-	dropped, unadjusted := 0, 0
+	dropped, unadjusted, silent := 0, 0, 0
 	for i, ts := range r.Timestamp {
 		t := time.Unix(ts, 0)
 		if t.Before(from) || t.After(to) {
@@ -228,7 +228,11 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 			dropped++
 			continue
 		}
-		vol, _ := at(quote.Volume, i)
+		vol, known := at(quote.Volume, i)
+		if !known {
+			vol = math.NaN() // unknown, which is not the same as nothing traded
+			silent++
+		}
 		start := t.In(loc)
 		if !q.Interval.Intraday() {
 			y, m, d := start.Date()
@@ -254,6 +258,9 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 	}
 	if dropped > 0 {
 		s.Warnings = append(s.Warnings, strconv.Itoa(dropped)+" rows with missing prices were dropped")
+	}
+	if silent > 0 {
+		s.Warnings = append(s.Warnings, strconv.Itoa(silent)+" rows have no volume figure")
 	}
 	if unadjusted > 0 {
 		s.Warnings = append(s.Warnings, strconv.Itoa(unadjusted)+" bars have no adjusted close and carry no dividend adjustment")

@@ -61,6 +61,9 @@ func (f fake) Bars(_ context.Context, q provider.Query) (market.Series, error) {
 			}
 		}
 	}
+	if q.Symbol == "GAP" {
+		out[len(out)-2].Volume = math.NaN()
+	}
 	return market.Series{
 		Instrument: market.Instrument{Symbol: q.Symbol, Name: "Fake", Currency: "USD"},
 		Interval:   q.Interval, Bars: out, Adjustment: market.SplitDividend, Source: "fake", FetchedAt: now,
@@ -69,7 +72,7 @@ func (f fake) Bars(_ context.Context, q provider.Query) (market.Series, error) {
 
 func session(t *testing.T) *mcp.ClientSession {
 	t.Helper()
-	p := fake{known: map[string]bool{"AAA": true, "BBB": true, "BBB.NS": true}}
+	p := fake{known: map[string]bool{"AAA": true, "BBB": true, "BBB.NS": true, "GAP": true}}
 	server := New(service.New(p, func() time.Time { return now }), "test")
 	ct, st := mcp.NewInMemoryTransports()
 	ctx := context.Background()
@@ -264,5 +267,17 @@ func TestEveryFormingBarIsMarked(t *testing.T) {
 	// At 11:00 the bars from 10:45 on have not waited out the 15 minute delay.
 	if forming != 16 || out.Bars[len(out.Bars)-1].Complete || !out.Bars[0].Complete {
 		t.Errorf("forming bars: %d", forming)
+	}
+}
+
+func TestMissingVolumeIsNull(t *testing.T) {
+	s := session(t)
+	var out ohlcvOut
+	said, isError := call(t, s, "get_ohlcv", args{"symbol": "GAP", "market": "US", "interval": "1d", "limit": 2}, &out)
+	if isError || out.Bars[1].Volume != nil || out.Bars[0].Volume == nil {
+		t.Errorf("%v %q %+v", isError, said, out.Bars)
+	}
+	if said, isError := call(t, s, "analyze_mtf", args{"symbol": "GAP", "market": "US"}, nil); isError {
+		t.Error(said)
 	}
 }

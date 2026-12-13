@@ -81,3 +81,7 @@ Format: `## YYYY-MM-DD, who, topic` then short bullets. No secrets, emails or ma
   checked against later rows; one broken row blocking a symbol; `NSE:X.B` becoming a US ticker; repeat fetches after a failure;
   unadjusted prices labelled adjusted.
 - Left, minor: null volume becomes 0; the 15-minute delay also applies to US intraday; NSE-only bare tickers re-query the US.
+
+## 2026-12-13, agent (minor review fixes)
+- Fixed: a missing volume is now null, not 0, and volume indicators skip what depends on it; bare NSE-only tickers are
+  remembered, only when the US certainly lacks the name. Open: the 15-minute delay for US intraday data.

@@ -48,7 +48,7 @@ func Check(s market.Series, m market.Market, now time.Time) ([]market.Bar, []str
 	dropped, outside, latest := 0, 0, false
 
 	for i, b := range s.Bars {
-		flat := b.Volume == 0 && b.Open == b.High && b.High == b.Low && b.Low == b.Close
+		flat := !(b.Volume > 0) && b.Open == b.High && b.High == b.Low && b.Low == b.Close
 		if flat && !index && calendar.Lookup(m, b.Start).Status == calendar.Closed {
 			continue // a holiday placeholder
 		}
@@ -157,7 +157,7 @@ func VolumeProblem(base []market.Bar, iv market.Interval, m market.Market) strin
 		}
 		if time.Duration(b.Start.Hour())*time.Hour+time.Duration(b.Start.Minute())*time.Minute == open {
 			opening++
-			if b.Volume == 0 {
+			if !(b.Volume > 0) {
 				silent++
 			}
 		}

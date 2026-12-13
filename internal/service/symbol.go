@@ -106,43 +106,52 @@ func (s *Service) Resolve(ctx context.Context, raw, hint string) (string, market
 	known, ok := s.found[sym]
 	s.mu.Unlock()
 	if ok {
-		return sym, known, nil
+		return known.symbol, known.market, nil
 	}
 
-	exists := func(symbol string, m market.Market) (bool, *market.Error) {
+	// gone means Yahoo has no such symbol, as opposed to having no data just now.
+	exists := func(symbol string, m market.Market) (found, gone bool, _ *market.Error) {
 		_, err := s.series(ctx, provider.Query{Symbol: symbol, Market: m, Interval: market.D1})
 		switch {
 		case err == nil:
-			return true, nil
-		case err.Code == market.UnknownSymbol || err.Code == market.NoData:
-			return false, nil
+			return true, false, nil
+		case err.Code == market.UnknownSymbol:
+			return false, true, nil
+		case err.Code == market.NoData:
+			return false, false, nil
 		}
-		return false, err
+		return false, false, err
 	}
-	us, err := exists(sym, market.US)
+	us, usGone, err := exists(sym, market.US)
 	if err != nil {
 		return "", "", err
 	}
-	in, err := exists(sym+".NS", market.IndiaNSE)
+	in, inGone, err := exists(sym+".NS", market.IndiaNSE)
 	if err != nil {
 		return "", "", err
 	}
+	answer := placed{sym, market.US}
 	switch {
 	case us && in:
 		e := market.Errorf(market.AmbiguousSymbol, "%s trades in both the US and India; pass market or use one of the choices", sym)
 		e.Choices = []string{sym + " (market US)", sym + ".NS"}
 		return "", "", e
-	case us:
-		m = market.US
 	case in:
-		sym, m = sym+".NS", market.IndiaNSE
-	default:
+		answer = placed{sym + ".NS", market.IndiaNSE}
+	case !us:
 		return "", "", market.Errorf(market.UnknownSymbol, "no US or NSE symbol %s; search with resolve_symbol", sym)
 	}
-	if m == market.US {
+	// Remember only when the other market certainly lacks the name, so a passing
+	// gap in the data can never fix the wrong company in place.
+	if us && inGone || in && usGone {
 		s.mu.Lock()
-		s.found[sym] = m
+		s.found[sym] = answer
 		s.mu.Unlock()
 	}
-	return sym, m, nil
+	return answer.symbol, answer.market, nil
+}
+
+type placed struct {
+	symbol string
+	market market.Market
 }

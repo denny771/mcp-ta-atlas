@@ -32,7 +32,7 @@ type Service struct {
 	flight singleflight.Group
 	mu     sync.Mutex
 	cache  map[provider.Query]entry
-	found  map[string]market.Market // bare names already placed on a market
+	found  map[string]placed // bare names already placed on a market
 }
 
 // New builds a Service. A nil clock means time.Now.
@@ -40,7 +40,7 @@ func New(p provider.Provider, now func() time.Time) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{provider: p, now: now, cache: map[provider.Query]entry{}, found: map[string]market.Market{}}
+	return &Service{provider: p, now: now, cache: map[provider.Query]entry{}, found: map[string]placed{}}
 }
 
 // Now is the service's current time.

@@ -46,3 +46,38 @@ func TestAsOfIgnoresLaterRows(t *testing.T) {
 		}
 	}
 }
+
+// lookup has ABC on NSE only; the US answer is the given code.
+type lookup struct {
+	us    market.Code
+	calls map[string]int
+}
+
+func (lookup) Name() string { return "lookup" }
+
+func (l lookup) Bars(_ context.Context, q provider.Query) (market.Series, error) {
+	l.calls[q.Symbol]++
+	if q.Market == market.US {
+		return market.Series{}, market.Errorf(l.us, "nothing")
+	}
+	bar := market.Bar{Start: time.Date(2026, 12, 9, 9, 15, 0, 0, q.Market.Location()), Open: 1, High: 1, Low: 1, Close: 1, Volume: 1}
+	return market.Series{Interval: q.Interval, Bars: []market.Bar{bar}}, nil
+}
+
+func (lookup) Search(context.Context, string) ([]market.Instrument, error) { return nil, nil }
+
+func TestResolveRemembersOnlyCertainAnswers(t *testing.T) {
+	for code, want := range map[market.Code]int{market.UnknownSymbol: 1, market.NoData: 2} {
+		p := lookup{us: code, calls: map[string]int{}}
+		svc := New(p, nil)
+		for range 2 {
+			symbol, m, err := svc.Resolve(context.Background(), "abc", "")
+			if err != nil || symbol != "ABC.NS" || m != market.IndiaNSE {
+				t.Fatalf("%s: %q %q %v", code, symbol, m, err)
+			}
+		}
+		if p.calls["ABC"] != want {
+			t.Errorf("%s: %d US lookups, want %d", code, p.calls["ABC"], want)
+		}
+	}
+}

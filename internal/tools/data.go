@@ -45,13 +45,13 @@ type ohlcvIn struct {
 }
 
 type barOut struct {
-	Time     string  `json:"time"`
-	Open     float64 `json:"open"`
-	High     float64 `json:"high"`
-	Low      float64 `json:"low"`
-	Close    float64 `json:"close"`
-	Volume   float64 `json:"volume"`
-	Complete bool    `json:"complete"`
+	Time     string   `json:"time"`
+	Open     float64  `json:"open"`
+	High     float64  `json:"high"`
+	Low      float64  `json:"low"`
+	Close    float64  `json:"close"`
+	Volume   *float64 `json:"volume"` // null when the provider gave none
+	Complete bool     `json:"complete"`
 }
 
 type ohlcvOut struct {
@@ -99,7 +99,7 @@ func (h *handlers) addOHLCV(s *mcp.Server) {
 			b := v.Bars[i]
 			out.Bars = append(out.Bars, barOut{
 				Time: stamp(b.Start), Open: round(b.Open), High: round(b.High), Low: round(b.Low), Close: round(b.Close),
-				Volume: b.Volume, Complete: i < len(v.Bars)-v.Forming,
+				Volume: num(b.Volume), Complete: i < len(v.Bars)-v.Forming,
 			})
 		}
 		out.Head = head(symbol, m, &v)
