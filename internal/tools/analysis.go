@@ -134,6 +134,9 @@ func (h *handlers) maFrame(ctx context.Context, req service.Request, names []str
 		if err == nil && math.IsNaN(c.last()) {
 			err = market.Errorf(market.InsufficientHistory, "%s needs %d bars", name, c.needsBars)
 			err.NeedBars, err.HaveBars = c.needsBars, len(v.Bars)
+			if len(v.Bars) >= c.needsBars {
+				err = market.Errorf(market.NoData, "%s is undefined here: volume is missing or zero", name)
+			}
 		}
 		if err != nil {
 			out.Errors[name] = err

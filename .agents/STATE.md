@@ -32,7 +32,8 @@ is public at https://github.com/denny771/mcp-ta-atlas, and `main` is protected (
    `repo`, `read:org`, `gist`, `project` scopes).
 5. **Next for the server** (nothing started): watch it with a market open (a forming bar was never seen live); add India's
    2027 holidays when NSE publishes them (the calendar ends 2026-12-31); a provider fallback; `get_levels`, `scan`,
-   `get_etf_info`; releases with built binaries. Open checks: whether Yahoo's intraday prices are split adjusted.
+   `get_etf_info`; releases with built binaries. Open checks: whether Yahoo's intraday prices are split adjusted, and its real US delay (15 minutes is assumed; measure
+   with the market open).
 6. **Spec and decisions:** `docs/spec/server-spec.md`, DECISIONS.md D8 to D12.
 7. **Build and test:** `go test ./...`. On the maintainer's machine Go is unpacked in the ignored folder
    `research/mcp-ta-landscape/_handson/go`, not on the PATH.

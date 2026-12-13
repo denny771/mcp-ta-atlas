@@ -290,6 +290,9 @@ func Compute(s Spec, bars []market.Bar, iv market.Interval) (Result, *market.Err
 		}
 		from = to
 	}
+	if s.Name == "obv" || s.Name == "vwma" {
+		maskUnknownVolume(s, bars, r.Values["value"])
+	}
 	if s.Name == "vwap" {
 		// With nothing traded yet that day there is no average price, not zero.
 		traded, day := 0.0, ""
@@ -297,7 +300,7 @@ func Compute(s Spec, bars []market.Bar, iv market.Interval) (Result, *market.Err
 			if d := b.Start.Format(time.DateOnly); d != day {
 				traded, day = 0, d
 			}
-			if traded += b.Volume; traded == 0 {
+			if traded += b.Volume; !(traded > 0) {
 				r.Values["value"][i] = math.NaN()
 			}
 		}
@@ -321,7 +324,11 @@ func run(def definition, params []float64, bars []market.Bar, r Result, offset i
 		in.high = append(in.high, b.High)
 		in.low = append(in.low, b.Low)
 		in.close = append(in.close, b.Close)
-		in.volume = append(in.volume, b.Volume)
+		v := b.Volume
+		if math.IsNaN(v) {
+			v = 0 // the results that depend on it are removed afterwards
+		}
+		in.volume = append(in.volume, v)
 	}
 	out := make([][]float64, len(def.outputs))
 	for i := range out {
@@ -337,4 +344,30 @@ func run(def definition, params []float64, bars []market.Bar, r Result, offset i
 		}
 	}
 	return nil
+}
+
+// maskUnknownVolume removes values that depend on a bar whose volume is unknown.
+// OBV accumulates from the first bar used, so it starts again after the last one.
+func maskUnknownVolume(s Spec, bars []market.Bar, values []float64) {
+	last := -1
+	for i, b := range bars {
+		if math.IsNaN(b.Volume) {
+			last = i
+		}
+		if s.Name == "vwma" && last >= 0 && i-last < int(s.values[0]) {
+			values[i] = math.NaN()
+		}
+	}
+	if s.Name != "obv" || last < 0 {
+		return
+	}
+	for i := range last + 1 {
+		values[i] = math.NaN()
+	}
+	if start := last + 1; start < len(bars) {
+		shift := values[start] - bars[start].Volume
+		for i := start; i < len(values); i++ {
+			values[i] -= shift
+		}
+	}
 }

@@ -165,3 +165,19 @@ func TestShortHistory(t *testing.T) {
 		}
 	}
 }
+
+func TestUnknownVolume(t *testing.T) {
+	_, bars := load(t)
+	bars = bars[:60]
+	bars[30].Volume = math.NaN()
+	obv := compute(t, "obv", nil, bars).Values["value"]
+	if !math.IsNaN(obv[30]) || math.Abs(obv[31]-bars[31].Volume) > 1e-6 || math.IsNaN(obv[59]) {
+		t.Errorf("obv: %v %v %v", obv[30], obv[31], obv[59])
+	}
+	v := compute(t, "vwma", map[string]float64{"period": 5}, bars).Values["value"]
+	for i, missing := range map[int]bool{29: false, 30: true, 34: true, 35: false, 59: false} {
+		if math.IsNaN(v[i]) != missing {
+			t.Errorf("vwma bar %d: %v", i, v[i])
+		}
+	}
+}
