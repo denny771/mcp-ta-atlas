@@ -153,6 +153,8 @@ type Series struct {
 	FetchedAt  time.Time
 	Session    *Session
 	Warnings   []string
+	// Rows the provider could not give in full, by time, so as_of can leave later ones out.
+	Dropped, Unadjusted []time.Time
 }
 
 // Code is a machine readable error code.

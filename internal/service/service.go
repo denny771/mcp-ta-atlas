@@ -4,12 +4,14 @@ package service
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 
 	"golang.org/x/sync/singleflight"
 
 	"github.com/denny771/mcp-ta-atlas/internal/bars"
+	"github.com/denny771/mcp-ta-atlas/internal/calendar"
 	"github.com/denny771/mcp-ta-atlas/internal/market"
 	"github.com/denny771/mcp-ta-atlas/internal/provider"
 )
@@ -99,7 +101,17 @@ func (s *Service) store(q provider.Query, series market.Series) {
 		}
 		delete(s.cache, oldest)
 	}
-	s.cache[q] = entry{series, now.Add(ttl)}
+	expires := now.Add(ttl)
+	// Never serve data from before the open, or an old forming bar, during a session.
+	if day := calendar.Lookup(q.Market, now); !day.Open.IsZero() {
+		switch {
+		case now.Before(day.Open) && day.Open.Before(expires):
+			expires = day.Open
+		case !now.Before(day.Open) && now.Before(day.Close.Add(bars.Delay)):
+			expires = now.Add(time.Minute)
+		}
+	}
+	s.cache[q] = entry{series, expires}
 }
 
 // Request asks for one symbol at one interval. Symbol must be canonical.
@@ -134,6 +146,13 @@ func (s *Service) View(ctx context.Context, req Request) (View, *market.Error) {
 	if err != nil {
 		return View{}, err
 	}
+	switch kind := series.Instrument.Type; kind {
+	case "CRYPTOCURRENCY", "CURRENCY", "FUTURE", "OPTION":
+		// These trade other hours, so the calendar would cut and group them wrongly.
+		e := market.Errorf(market.InvalidArgument, "%s is a %s; only stocks, ETFs and indices are supported", req.Symbol, kind)
+		e.Field = "symbol"
+		return View{}, e
+	}
 	now, session := s.now(), series.Session
 	// Cut to as_of before anything reads the data, so later rows can neither warn
 	// about nor block an answer about an earlier date.
@@ -149,8 +168,11 @@ func (s *Service) View(ctx context.Context, req Request) (View, *market.Error) {
 			return View{}, market.Errorf(market.NoData, "no %s bars on or before %s", req.Interval, req.AsOf.Format(time.DateOnly))
 		}
 		series.Bars, cut = series.Bars[:n], true
+		later := func(t time.Time) bool { return !t.Before(end) }
+		series.Dropped = slices.DeleteFunc(slices.Clone(series.Dropped), later)
+		series.Unadjusted = slices.DeleteFunc(slices.Clone(series.Unadjusted), later)
 		if end.Before(now) {
-			now, session = end.Add(-time.Second), nil
+			now, session = end, nil // the as_of day is over, whatever the calendar knows
 		}
 	}
 	base, warnings, err := bars.Check(series, req.Market, now)

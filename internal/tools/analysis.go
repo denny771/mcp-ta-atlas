@@ -12,6 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/denny771/mcp-ta-atlas/internal/analysis"
+	"github.com/denny771/mcp-ta-atlas/internal/bars"
 	"github.com/denny771/mcp-ta-atlas/internal/calendar"
 	"github.com/denny771/mcp-ta-atlas/internal/indicators"
 	"github.com/denny771/mcp-ta-atlas/internal/market"
@@ -352,12 +353,8 @@ func (h *handlers) assess(ctx context.Context, req service.Request) (*mtfFrame, 
 	upper := value("bbands_20_2", "bbands", nil, "upper")
 	lower := value("bbands_20_2_lower", "bbands", nil, "lower")
 	c.BollingerPosition = num((last.Close - lower) / (upper - lower))
-	if n := len(v.Bars); n > 20 && v.VolumeProblem == "" {
-		sum := 0.0
-		for _, b := range v.Bars[n-21 : n-1] {
-			sum += b.Volume
-		}
-		c.VolumeRatio = num(last.Volume / (sum / 20))
+	if v.VolumeProblem == "" {
+		c.VolumeRatio = num(volumeRatio(v.Bars, v.Interval, req.Market))
 	}
 	f.Context = c
 	return f, &v
@@ -507,4 +504,24 @@ func (h *handlers) addStatus(s *mcp.Server) {
 		}
 		return text(fmt.Sprintf("%s is %s now; %s: %s", in.Market, out.State, out.Day.Date, strings.ReplaceAll(out.Day.Status, "_", " "))), out, nil
 	})
+}
+
+// volumeRatio compares the last bar's volume with the average of 20 earlier bars
+// like it: a bar cut short by the close only with short bars of the same time.
+func volumeRatio(all []market.Bar, iv market.Interval, m market.Market) float64 {
+	last := all[len(all)-1]
+	short := bars.Short(last, iv, m)
+	sum, count := 0.0, 0
+	for i := len(all) - 2; i >= 0 && count < 20; i-- {
+		b := all[i]
+		if bars.Short(b, iv, m) != short || short && (b.Start.Hour() != last.Start.Hour() || b.Start.Minute() != last.Start.Minute()) {
+			continue
+		}
+		sum += b.Volume
+		count++
+	}
+	if count < 20 {
+		return math.NaN()
+	}
+	return last.Volume / (sum / 20)
 }

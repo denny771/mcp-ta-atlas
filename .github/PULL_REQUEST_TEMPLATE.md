@@ -9,7 +9,7 @@
 - [ ] Every new claim has a source and a date
 - [ ] If I changed a number, I updated every place it appears, or listed the places I did not
 - [ ] No secrets, tokens, emails, home-directory paths or downloaded binaries in this change
-- [ ] I enabled the secrets check: `git config core.hooksPath .githooks`
+- [ ] I enabled the secrets check: `cp .githooks/pre-commit .git/hooks/pre-commit`
 - [ ] If an AI agent wrote part of this, I read and verified it, and updated `.agents/STATE.md`
 
 Only the maintainer merges into `main`.

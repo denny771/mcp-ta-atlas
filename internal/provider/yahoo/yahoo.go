@@ -214,7 +214,6 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 		s.Session = &market.Session{Start: time.Unix(p.Start, 0).In(loc), End: time.Unix(p.End, 0).In(loc)}
 	}
 
-	dropped, unadjusted, silent := 0, 0, 0
 	for i, ts := range r.Timestamp {
 		t := time.Unix(ts, 0)
 		if t.Before(from) || t.After(to) {
@@ -225,13 +224,12 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 		l, ok3 := at(quote.Low, i)
 		cl, ok4 := at(quote.Close, i)
 		if !ok1 || !ok2 || !ok3 || !ok4 {
-			dropped++
+			s.Dropped = append(s.Dropped, t.In(loc))
 			continue
 		}
 		vol, known := at(quote.Volume, i)
 		if !known {
 			vol = math.NaN() // unknown, which is not the same as nothing traded
-			silent++
 		}
 		start := t.In(loc)
 		if !q.Interval.Intraday() {
@@ -243,27 +241,18 @@ func (c *Client) Bars(ctx context.Context, q provider.Query) (market.Series, err
 				f := a / cl
 				o, h, l, cl = o*f, h*f, l*f, a
 			default:
-				unadjusted++
+				s.Unadjusted = append(s.Unadjusted, start)
 			}
 		}
 		s.Bars = append(s.Bars, market.Bar{Start: start, Open: o, High: h, Low: l, Close: cl, Volume: vol})
 	}
 	// Without a single adjusted close the prices carry no dividend adjustment.
-	if unadjusted > 0 && unadjusted == len(s.Bars) {
+	if n := len(s.Unadjusted); n > 0 && n == len(s.Bars) {
 		s.Adjustment = market.NoDividend
 	}
 	s.Bars = tidy(s.Bars, q.Interval, open)
 	if len(s.Bars) == 0 {
 		return market.Series{}, market.Errorf(market.NoData, "Yahoo returned no usable bars for %s", q.Symbol)
-	}
-	if dropped > 0 {
-		s.Warnings = append(s.Warnings, strconv.Itoa(dropped)+" rows with missing prices were dropped")
-	}
-	if silent > 0 {
-		s.Warnings = append(s.Warnings, strconv.Itoa(silent)+" rows have no volume figure")
-	}
-	if unadjusted > 0 {
-		s.Warnings = append(s.Warnings, strconv.Itoa(unadjusted)+" bars have no adjusted close and carry no dividend adjustment")
 	}
 	return s, nil
 }

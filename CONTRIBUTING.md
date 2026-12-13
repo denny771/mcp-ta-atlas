@@ -31,9 +31,12 @@ typos and broken links you can skip this and open the pull request directly.
 ### 3. Make the change
 ```powershell
 git clone https://github.com/<your-account>/<repo>.git
-git config core.hooksPath .githooks      # enables the secrets check
+cp .githooks/pre-commit .git/hooks/pre-commit   # enables the secrets check
 git switch -c fix/short-description
 ```
+If you ran `git config core.hooksPath .githooks` earlier, undo it with `git config --unset core.hooksPath` and copy the
+hook as above: that setting runs the hooks of any branch you check out.
+
 Branch names: `fix/...`, `docs/...`, `research/...`, `feat/...`.
 
 ### 4. Open a pull request
